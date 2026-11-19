@@ -83,18 +83,6 @@ public class OdysseyAboutActivity extends GenericActivity {
             }
         });
 
-        findViewById(R.id.logo_lastfm).setOnClickListener(view -> {
-            Intent urlIntent = new Intent(Intent.ACTION_VIEW);
-            urlIntent.setData(Uri.parse(getString(R.string.url_lastfm)));
-
-            try {
-                startActivity(urlIntent);
-            } catch (ActivityNotFoundException e) {
-                final ErrorDialog noBrowserFoundDlg = ErrorDialog.newInstance(R.string.dialog_no_browser_found_title, R.string.dialog_no_browser_found_message);
-                noBrowserFoundDlg.show(getSupportFragmentManager(), "BrowserNotFoundDlg");
-            }
-        });
-
         findViewById(R.id.logo_fanarttv).setOnClickListener(view -> {
             Intent urlIntent = new Intent(Intent.ACTION_VIEW);
             urlIntent.setData(Uri.parse(getString(R.string.url_fanarttv)));

@@ -49,7 +49,6 @@ import org.gateshipone.odyssey.artwork.network.InsertImageTask;
 import org.gateshipone.odyssey.artwork.network.LimitingRequestQueue;
 import org.gateshipone.odyssey.artwork.network.artprovider.ArtProvider;
 import org.gateshipone.odyssey.artwork.network.artprovider.FanartTVProvider;
-import org.gateshipone.odyssey.artwork.network.artprovider.LastFMProvider;
 import org.gateshipone.odyssey.artwork.network.artprovider.MusicBrainzProvider;
 import org.gateshipone.odyssey.artwork.storage.ArtworkDatabaseManager;
 import org.gateshipone.odyssey.artwork.storage.ImageNotFoundException;
@@ -169,6 +168,11 @@ public class ArtworkManager implements ArtProvider.ArtFetchError, InsertImageTas
         SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(mApplicationContext);
         mArtistProvider = sharedPref.getString(mApplicationContext.getString(R.string.pref_artist_provider_key), mApplicationContext.getString(R.string.pref_artwork_provider_artist_default));
         mAlbumProvider = sharedPref.getString(mApplicationContext.getString(R.string.pref_album_provider_key), mApplicationContext.getString(R.string.pref_artwork_provider_album_default));
+        if ("last_fm".equals(mAlbumProvider)) {
+            // Last.fm was removed due to a policy change, use MusicBrainz instead
+            mAlbumProvider = mApplicationContext.getString(R.string.pref_artwork_provider_musicbrainz_key);
+            sharedPref.edit().putString(mApplicationContext.getString(R.string.pref_album_provider_key), mAlbumProvider).apply();
+        }
         mWifiOnly = sharedPref.getBoolean(mApplicationContext.getString(R.string.pref_download_wifi_only_key), mApplicationContext.getResources().getBoolean(R.bool.pref_download_wifi_default));
 
         mMinimumImageSizeValue = (int) mApplicationContext.getResources().getDimension(R.dimen.material_list_item_height);
@@ -186,7 +190,12 @@ public class ArtworkManager implements ArtProvider.ArtFetchError, InsertImageTas
     }
 
     public void setAlbumProvider(String albumProvider) {
-        mAlbumProvider = albumProvider;
+        if ("last_fm".equals(albumProvider)) {
+            // Last.fm was removed due to a policy change, use MusicBrainz instead
+            mAlbumProvider = mApplicationContext.getString(R.string.pref_artwork_provider_musicbrainz_key);
+        } else {
+            mAlbumProvider = albumProvider;
+        }
     }
 
     public void setArtistProvider(String artistProvider) {
@@ -195,7 +204,12 @@ public class ArtworkManager implements ArtProvider.ArtFetchError, InsertImageTas
 
     public void initialize(String artistProvider, String albumProvider, boolean wifiOnly) {
         mArtistProvider = artistProvider;
-        mAlbumProvider = albumProvider;
+        if ("last_fm".equals(albumProvider)) {
+            // Last.fm was removed due to a policy change, use MusicBrainz instead
+            mAlbumProvider = mApplicationContext.getString(R.string.pref_artwork_provider_musicbrainz_key);
+        } else {
+            mAlbumProvider = albumProvider;
+        }
         mWifiOnly = wifiOnly;
     }
 
@@ -390,10 +404,6 @@ public class ArtworkManager implements ArtProvider.ArtFetchError, InsertImageTas
 
         if (mAlbumProvider.equals(mApplicationContext.getString(R.string.pref_artwork_provider_musicbrainz_key))) {
             MusicBrainzProvider.getInstance(mApplicationContext).fetchImage(requestModel,
-                    response -> new InsertImageTask(mApplicationContext, imageSavedCallback).execute(response),
-                    errorCallback);
-        } else if (mAlbumProvider.equals(mApplicationContext.getString(R.string.pref_artwork_provider_lastfm_key))) {
-            LastFMProvider.getInstance(mApplicationContext).fetchImage(requestModel,
                     response -> new InsertImageTask(mApplicationContext, imageSavedCallback).execute(response),
                     errorCallback);
         }

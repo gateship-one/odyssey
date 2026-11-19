@@ -131,7 +131,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
 
-                android:weightSum="3">
+                android:weightSum="2">
 
                 <ImageButton
                     android:id="@+id/logo_musicbrainz"
@@ -142,16 +142,6 @@
                     android:contentDescription="@null"
                     android:scaleType="fitCenter"
                     android:src="@drawable/musicbrainz_logo" />
-
-                <ImageButton
-                    android:id="@+id/logo_lastfm"
-                    style="?attr/borderlessButtonStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/about_artwork_provider_icon_size"
-                    android:layout_weight="1"
-                    android:contentDescription="@null"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/lastfm_logo" />
 
                 <ImageButton
                     android:id="@+id/logo_fanarttv"
