@@ -43,11 +43,11 @@ android {
             }
         }
     }
-    compileSdk 34
+    compileSdk 37
     defaultConfig {
         applicationId "org.gateshipone.odyssey"
         minSdkVersion 21
-        targetSdkVersion 34
+        targetSdkVersion 37
         versionCode 42
         versionName "1.4.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

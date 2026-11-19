@@ -43,6 +43,9 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
+import androidx.core.graphics.Insets;
+import androidx.core.view.WindowInsetsCompat;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -115,6 +118,9 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
      * (Layout height - draggable part)
      */
     private int mDragRange;
+
+    private int mStatusBarHeight = 0;
+    private int mNavBarHeight = 0;
 
     /**
      * Main cover imageview
@@ -256,7 +262,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
      * @return If the move was successful
      */
     private boolean smoothSlideTo(float slideOffset) {
-        final int topBound = getPaddingTop();
+        final int topBound = mStatusBarHeight;
         int y = (int) (topBound + slideOffset * mDragRange);
 
         if (mDragHelper.smoothSlideViewTo(mHeaderView, mHeaderView.getLeft(), y)) {
@@ -602,7 +608,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
             mTopPosition = top;
 
             // Calculate the new drag offset
-            mDragOffset = (float) top / mDragRange;
+            mDragOffset = mDragRange > 0 ? (float) (top - mStatusBarHeight) / mDragRange : 0f;
 
             // Relayout this view
             requestLayout();
@@ -633,7 +639,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
          */
         @Override
         public void onViewReleased(@NonNull View releasedChild, float xvel, float yvel) {
-            int top = getPaddingTop();
+            int top = mStatusBarHeight;
             if (yvel > 0 || (yvel == 0 && mDragOffset > 0.5f)) {
                 top += mDragRange;
             }
@@ -664,8 +670,8 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
          */
         @Override
         public int clampViewPositionVertical(@NonNull View child, int top, int dy) {
-            final int topBound = getPaddingTop();
-            int bottomBound = getHeight() - mHeaderView.getHeight() - mHeaderView.getPaddingBottom();
+            final int topBound = mStatusBarHeight;
+            int bottomBound = getHeight() - mNavBarHeight - mHeaderView.getHeight();
 
             return Math.min(Math.max(top, topBound), bottomBound);
         }
@@ -993,6 +999,21 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
     }
 
 
+    @Override
+    public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        WindowInsetsCompat insetsCompat = WindowInsetsCompat.toWindowInsetsCompat(insets, this);
+        Insets systemBars = insetsCompat.getInsets(WindowInsetsCompat.Type.systemBars());
+
+        boolean changed = (mStatusBarHeight != systemBars.top) || (mNavBarHeight != systemBars.bottom);
+        mStatusBarHeight = systemBars.top;
+        mNavBarHeight = systemBars.bottom;
+
+        if (changed) {
+            requestLayout();
+        }
+        return super.onApplyWindowInsets(insets);
+    }
+
     /**
      * Called when a layout is requested from the graphics system.
      *
@@ -1005,14 +1026,14 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         // Calculate the maximal range that the view is allowed to be dragged
-        mDragRange = (getMeasuredHeight() - mHeaderView.getMeasuredHeight());
+        mDragRange = Math.max(0, getMeasuredHeight() - mNavBarHeight - mStatusBarHeight - mHeaderView.getMeasuredHeight());
 
         // New temporary top position, to fix the view at top or bottom later if state is idle.
         int newTop = mTopPosition;
 
         // fix height at top or bottom if state idle
         if (mDragHelper.getViewDragState() == ViewDragHelper.STATE_IDLE) {
-            newTop = (int) (mDragRange * mDragOffset);
+            newTop = mStatusBarHeight + (int) (mDragRange * mDragOffset);
         }
 
         // Request the upper part of the NowPlayingView (header)
@@ -1027,7 +1048,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
                 0,
                 newTop + mHeaderView.getMeasuredHeight(),
                 r,
-                newTop + b);
+                b - mNavBarHeight);
     }
 
     /**
