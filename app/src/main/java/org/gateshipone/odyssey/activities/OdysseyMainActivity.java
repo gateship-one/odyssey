@@ -118,6 +118,8 @@ public class OdysseyMainActivity extends GenericActivity
 
     private ActionBarDrawerToggle mDrawerToggle;
 
+    private DrawerLayout mDrawerLayout;
+
     private DRAG_STATUS mNowPlayingDragStatus;
 
     private DRAG_STATUS mSavedNowPlayingDragStatus = null;
@@ -207,10 +209,10 @@ public class OdysseyMainActivity extends GenericActivity
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
 
-        DrawerLayout drawer = findViewById(R.id.drawer_layout);
-        if (drawer != null) {
-            mDrawerToggle = new ActionBarDrawerToggle(this, drawer, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
-            drawer.addDrawerListener(mDrawerToggle);
+        mDrawerLayout = findViewById(R.id.drawer_layout);
+        if (mDrawerLayout != null) {
+            mDrawerToggle = new ActionBarDrawerToggle(this, mDrawerLayout, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
+            mDrawerLayout.addDrawerListener(mDrawerToggle);
             mDrawerToggle.syncState();
         }
 
@@ -377,9 +379,8 @@ public class OdysseyMainActivity extends GenericActivity
 
         FragmentManager fragmentManager = getSupportFragmentManager();
 
-        DrawerLayout drawer = findViewById(R.id.drawer_layout);
-        if (drawer != null && drawer.isDrawerOpen(GravityCompat.START)) {
-            drawer.closeDrawer(GravityCompat.START);
+        if (mDrawerLayout != null && mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
+            mDrawerLayout.closeDrawer(GravityCompat.START);
         } else if (mNowPlayingDragStatus == DRAG_STATUS.DRAGGED_UP) {
             NowPlayingView nowPlayingView = findViewById(R.id.now_playing_layout);
             if (nowPlayingView != null) {
@@ -613,9 +614,8 @@ public class OdysseyMainActivity extends GenericActivity
             fragment = InformationSettingsFragment.newInstance();
         }
 
-        final DrawerLayout drawer = findViewById(R.id.drawer_layout);
-        if (drawer != null) {
-            drawer.closeDrawer(GravityCompat.START);
+        if (mDrawerLayout != null) {
+            mDrawerLayout.closeDrawer(GravityCompat.START);
         }
 
         final FragmentTransaction transaction = fragmentManager.beginTransaction();
@@ -761,6 +761,9 @@ public class OdysseyMainActivity extends GenericActivity
         // and with this mask to set the new alpha value.
         newColor &= (alphaOffset);
         getWindow().setStatusBarColor(newColor);
+        if (mDrawerLayout != null) {
+            mDrawerLayout.setStatusBarBackgroundColor(newColor);
+        }
     }
 
     @Override
