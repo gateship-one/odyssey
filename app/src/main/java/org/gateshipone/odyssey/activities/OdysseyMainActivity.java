@@ -43,6 +43,7 @@ import android.widget.AdapterView;
 import android.widget.ImageView;
 import android.widget.ListView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
@@ -120,7 +121,11 @@ public class OdysseyMainActivity extends GenericActivity
 
     private DrawerLayout mDrawerLayout;
 
-    private DRAG_STATUS mNowPlayingDragStatus;
+    private OnBackPressedCallback mNowPlayingBackCallback;
+
+    private OnBackPressedCallback mFilesBackCallback;
+
+    private DRAG_STATUS mNowPlayingDragStatus = DRAG_STATUS.DRAGGED_DOWN;
 
     private DRAG_STATUS mSavedNowPlayingDragStatus = null;
 
@@ -216,6 +221,55 @@ public class OdysseyMainActivity extends GenericActivity
             mDrawerToggle.syncState();
         }
 
+        mFilesBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                FragmentManager fragmentManager = getSupportFragmentManager();
+                Fragment fragment = fragmentManager.findFragmentById(R.id.fragment_container);
+
+                if (fragment instanceof FilesFragment && fragmentManager.getBackStackEntryCount() == 0) {
+                    FilesFragment filesFragment = (FilesFragment) fragment;
+                    if (!filesFragment.isRootDirectory()) {
+                        List<String> storageVolumesList = mFileExplorerHelper.getStorageVolumes(getApplicationContext());
+                        String parentDirectoryPath = filesFragment.getCurrentDirectory().getParent();
+
+                        if (parentDirectoryPath != null) {
+                            onDirectorySelected(parentDirectoryPath, storageVolumesList.contains(parentDirectoryPath), false);
+                            return;
+                        }
+                    }
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, mFilesBackCallback);
+
+        mNowPlayingBackCallback = new OnBackPressedCallback(mNowPlayingDragStatus == DRAG_STATUS.DRAGGED_UP) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mDrawerLayout != null && mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    mDrawerLayout.closeDrawer(GravityCompat.START);
+                    return;
+                }
+                NowPlayingView nowPlayingView = findViewById(R.id.now_playing_layout);
+                if (nowPlayingView != null) {
+                    View coordinatorLayout = findViewById(R.id.main_coordinator_layout);
+                    coordinatorLayout.setVisibility(View.VISIBLE);
+                    nowPlayingView.minimize();
+                }
+                setEnabled(false);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, mNowPlayingBackCallback);
+
+        getSupportFragmentManager().addOnBackStackChangedListener(() -> {
+            if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
+                mDrawerToggle.setDrawerIndicatorEnabled(true);
+            }
+            updateFilesBackCallback();
+        });
+
         View mainCoordinator = findViewById(R.id.main_coordinator_layout);
         if (mainCoordinator != null) {
             ViewCompat.setOnApplyWindowInsetsListener(mainCoordinator, (v, insets) -> {
@@ -268,6 +322,7 @@ public class OdysseyMainActivity extends GenericActivity
                 }
 
                 fragment = FilesFragment.newInstance(defaultDirectory, storageVolumesList.contains(defaultDirectory));
+                mFilesBackCallback.setEnabled(!storageVolumesList.contains(defaultDirectory));
             } else if (navId == R.id.nav_settings) {
                 fragment = SettingsFragment.newInstance();
             } else if (navId == R.id.nav_my_music) {
@@ -337,6 +392,11 @@ public class OdysseyMainActivity extends GenericActivity
             }
             nowPlayingView.onResume();
         }
+
+        if (mNowPlayingBackCallback != null) {
+            mNowPlayingBackCallback.setEnabled(mNowPlayingDragStatus == DRAG_STATUS.DRAGGED_UP);
+        }
+        updateFilesBackCallback();
     }
 
     @Override
@@ -375,51 +435,6 @@ public class OdysseyMainActivity extends GenericActivity
     }
 
     @Override
-    public void onBackPressed() {
-
-        FragmentManager fragmentManager = getSupportFragmentManager();
-
-        if (mDrawerLayout != null && mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
-            mDrawerLayout.closeDrawer(GravityCompat.START);
-        } else if (mNowPlayingDragStatus == DRAG_STATUS.DRAGGED_UP) {
-            NowPlayingView nowPlayingView = findViewById(R.id.now_playing_layout);
-            if (nowPlayingView != null) {
-                View coordinatorLayout = findViewById(R.id.main_coordinator_layout);
-                coordinatorLayout.setVisibility(View.VISIBLE);
-                nowPlayingView.minimize();
-            }
-        } else if (fragmentManager.findFragmentById(R.id.fragment_container) instanceof FilesFragment) {
-            // handle back pressed events for the files fragment manually
-
-            FilesFragment fragment = (FilesFragment) fragmentManager.findFragmentById(R.id.fragment_container);
-
-            if (fragment.isRootDirectory()) {
-                // current directory is a root directory so handle back press normally
-                super.onBackPressed();
-            } else {
-                if (fragmentManager.getBackStackEntryCount() == 0) {
-                    // if backstack is empty but root directory not reached create an new fragment with the parent directory
-                    List<String> storageVolumesList = mFileExplorerHelper.getStorageVolumes(getApplicationContext());
-
-                    String parentDirectoryPath = fragment.getCurrentDirectory().getParent();
-
-                    onDirectorySelected(parentDirectoryPath, storageVolumesList.contains(parentDirectoryPath), false);
-                } else {
-                    // back stack not empty so handle back press normally
-                    super.onBackPressed();
-                }
-            }
-        } else {
-            super.onBackPressed();
-
-            // enable navigation bar when backstack empty
-            if (fragmentManager.getBackStackEntryCount() == 0) {
-                mDrawerToggle.setDrawerIndicatorEnabled(true);
-            }
-        }
-    }
-
-    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         // Handle action bar item clicks here. The action bar will
         // automatically handle clicks on the Home/Up button, so long
@@ -452,12 +467,12 @@ public class OdysseyMainActivity extends GenericActivity
                         onDirectorySelected(parentDirectoryPath, storageVolumesList.contains(parentDirectoryPath), false);
                     } else {
                         // back stack not empty so just use the standard back press mechanism
-                        onBackPressed();
+                        getOnBackPressedDispatcher().onBackPressed();
                     }
                 }
 
             } else if (fragmentManager.getBackStackEntryCount() > 0) {
-                onBackPressed();
+                getOnBackPressedDispatcher().onBackPressed();
             } else {
                 // back stack empty so enable navigation drawer
 
@@ -608,10 +623,18 @@ public class OdysseyMainActivity extends GenericActivity
             }
 
             fragment = FilesFragment.newInstance(defaultDirectory, storageVolumesList.contains(defaultDirectory));
-        } else if (id == R.id.nav_settings) {
-            fragment = SettingsFragment.newInstance();
-        } else if (id == R.id.nav_information) {
-            fragment = InformationSettingsFragment.newInstance();
+            if (mFilesBackCallback != null) {
+                mFilesBackCallback.setEnabled(!storageVolumesList.contains(defaultDirectory));
+            }
+        } else {
+            if (mFilesBackCallback != null) {
+                mFilesBackCallback.setEnabled(false);
+            }
+            if (id == R.id.nav_settings) {
+                fragment = SettingsFragment.newInstance();
+            } else if (id == R.id.nav_information) {
+                fragment = InformationSettingsFragment.newInstance();
+            }
         }
 
         if (mDrawerLayout != null) {
@@ -695,6 +718,24 @@ public class OdysseyMainActivity extends GenericActivity
 
         // Commit the transaction
         transaction.commit();
+
+        if (!addToBackStack && mFilesBackCallback != null) {
+            mFilesBackCallback.setEnabled(!isRootDirectory);
+        }
+    }
+
+    private void updateFilesBackCallback() {
+        if (mFilesBackCallback == null) {
+            return;
+        }
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        Fragment fragment = fragmentManager.findFragmentById(R.id.fragment_container);
+        if (fragment instanceof FilesFragment && fragmentManager.getBackStackEntryCount() == 0) {
+            FilesFragment filesFragment = (FilesFragment) fragment;
+            mFilesBackCallback.setEnabled(!filesFragment.isRootDirectory());
+        } else {
+            mFilesBackCallback.setEnabled(false);
+        }
     }
 
     @Override
@@ -730,6 +771,13 @@ public class OdysseyMainActivity extends GenericActivity
              * fixes overlaying Fragments on FragmentTransaction combined with minimizing the NPV in one action
              */
             coordinatorLayout.setVisibility(View.INVISIBLE);
+            if (mNowPlayingBackCallback != null) {
+                mNowPlayingBackCallback.setEnabled(true);
+            }
+        } else {
+            if (mNowPlayingBackCallback != null) {
+                mNowPlayingBackCallback.setEnabled(false);
+            }
         }
     }
 
