@@ -61,6 +61,8 @@ OdysseyWidgetProvider extends AppWidgetProvider {
     private static final int INTENT_PLAYPAUSE = 2;
     private static final int INTENT_NEXT = 3;
 
+    private static final int WIDGET_COVER_SIZE = 256;
+
     private static final int PENDING_INTENT_CANCEL_CURRENT_FLAG =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_CANCEL_CURRENT;
 
@@ -132,7 +134,7 @@ OdysseyWidgetProvider extends AppWidgetProvider {
                 long albumId = intent.getLongExtra(ArtworkManager.INTENT_EXTRA_KEY_ALBUM_ID, -1);
                 if (!mHideArtwork && mLastInfo.getCurrentTrack().getTrackAlbumId() == albumId) {
                     CoverBitmapLoader coverLoader = new CoverBitmapLoader(context, new CoverReceiver(context, this));
-                    coverLoader.getImage(mLastInfo.getCurrentTrack(), -1, -1);
+                    coverLoader.getImage(mLastInfo.getCurrentTrack(), WIDGET_COVER_SIZE, WIDGET_COVER_SIZE);
                     mLastCover = null;
                 }
             }
@@ -168,7 +170,7 @@ OdysseyWidgetProvider extends AppWidgetProvider {
                         mLastCover = null;
 
                         CoverBitmapLoader coverLoader = new CoverBitmapLoader(context, new CoverReceiver(context, this));
-                        coverLoader.getImage(item, -1, -1);
+                        coverLoader.getImage(item, WIDGET_COVER_SIZE, WIDGET_COVER_SIZE);
                     } else if (mLastCover != null) {
                         // Reuse the image from last calls because the album is the same
                         views.setImageViewBitmap(R.id.widget_covert_artwork, mLastCover);
@@ -270,8 +272,15 @@ OdysseyWidgetProvider extends AppWidgetProvider {
             if (provider != null && context != null) {
                 // Check if a valid image was found.
                 if (bm != null) {
-                    // Set the globally used variable
-                    mLastCover = bm;
+                    // Downsample to fit within the widget bitmap memory budget (crucial for Android 17 / API 37)
+                    if (bm.getWidth() > WIDGET_COVER_SIZE || bm.getHeight() > WIDGET_COVER_SIZE) {
+                        float ratio = Math.min((float) WIDGET_COVER_SIZE / bm.getWidth(), (float) WIDGET_COVER_SIZE / bm.getHeight());
+                        int targetWidth = Math.max(1, Math.round(ratio * bm.getWidth()));
+                        int targetHeight = Math.max(1, Math.round(ratio * bm.getHeight()));
+                        mLastCover = Bitmap.createScaledBitmap(bm, targetWidth, targetHeight, true);
+                    } else {
+                        mLastCover = bm;
+                    }
 
                     // Call the update method to refresh the view
                     provider.setWidgetContent(mLastInfo, context);
