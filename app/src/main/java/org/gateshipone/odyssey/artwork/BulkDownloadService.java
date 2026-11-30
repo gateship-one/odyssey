@@ -128,6 +128,15 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
         super.onDestroy();
     }
 
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        super.onTimeout(startId, fgsType);
+        if (BuildConfig.DEBUG) {
+            Log.w(TAG, "Foreground service timed out (fgsType: " + fgsType + ")");
+        }
+        finishedLoading();
+    }
+
     @Nullable
     @Override
     public IBinder onBind(Intent intent) {
@@ -272,7 +281,13 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
         mBuilder.addAction(cancelAction);
 
         Notification notification = mBuilder.build();
-        startForeground(NOTIFICATION_ID, notification);
+        try {
+            startForeground(NOTIFICATION_ID, notification);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "Failed to start foreground service: " + e.getMessage());
+            finishedLoading();
+            return;
+        }
         mNotificationManager.notify(NOTIFICATION_ID, notification);
     }
 

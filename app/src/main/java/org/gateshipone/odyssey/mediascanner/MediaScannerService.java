@@ -109,6 +109,16 @@ public class MediaScannerService extends Service {
     }
 
     @Override
+    public void onTimeout(int startId, int fgsType) {
+        super.onTimeout(startId, fgsType);
+        if (BuildConfig.DEBUG) {
+            Log.w(TAG, "Foreground service timed out (fgsType: " + fgsType + ")");
+        }
+        mAbort = true;
+        finishService();
+    }
+
+    @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && intent.getAction().equals(ACTION_START_MEDIASCANNING)) {
             mRemainingFiles = new ArrayList<>();
@@ -166,7 +176,13 @@ public class MediaScannerService extends Service {
             mBuilder.addAction(cancelAction);
 
             Notification notification = mBuilder.build();
-            startForeground(NOTIFICATION_ID, notification);
+            try {
+                startForeground(NOTIFICATION_ID, notification);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "Failed to start foreground service: " + e.getMessage());
+                finishService();
+                return START_NOT_STICKY;
+            }
             mNotificationManager.notify(NOTIFICATION_ID, notification);
 
             // start scanning
