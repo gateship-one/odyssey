@@ -158,7 +158,7 @@
         </receiver>
         <receiver
             android:name=".widget.OdysseyWidgetProvider"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="org.gateshipone.odyssey.newtrackinfo" />
