@@ -32,6 +32,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.support.v4.media.session.MediaSessionCompat;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 
@@ -44,6 +45,8 @@ import org.gateshipone.odyssey.playbackservice.PlaybackService;
  * This class manages all the notifications from the main playback service.
  */
 public class OdysseyNotificationManager {
+    private static final String TAG = OdysseyNotificationManager.class.getSimpleName();
+
     // Context needed for various Notification building
     private final Context mContext;
 
@@ -179,7 +182,11 @@ public class OdysseyNotificationManager {
             // Pause notification should be dismissible.
             if (mContext instanceof Service) {
                 if (state == PlaybackService.PLAYSTATE.PLAYING) {
-                    ((Service) mContext).startForeground(NOTIFICATION_ID, mNotification);
+                    try {
+                        ((Service) mContext).startForeground(NOTIFICATION_ID, mNotification);
+                    } catch (IllegalStateException | SecurityException e) {
+                        Log.e(TAG, "Failed to start foreground service: " + e.getMessage());
+                    }
                 } else {
                     ((Service) mContext).stopForeground(false);
                 }
