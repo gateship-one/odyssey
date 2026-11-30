@@ -465,6 +465,7 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
         // Request the alarm manager and quit the alert with the given TIMEOUT_INTENT_QUIT_REQUEST_CODE
         AlarmManager am = (AlarmManager) this.getSystemService(Context.ALARM_SERVICE);
         Intent quitIntent = new Intent(ACTION_QUIT);
+        quitIntent.setPackage(getPackageName());
         PendingIntent quitPI = PendingIntent.getBroadcast(this, TIMEOUT_INTENT_QUIT_REQUEST_CODE, quitIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
         am.cancel(quitPI);
     }
@@ -505,6 +506,7 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
 
         final AlarmManager am = (AlarmManager) this.getSystemService(Context.ALARM_SERVICE);
         final Intent quitIntent = new Intent(ACTION_SLEEPSTOP);
+        quitIntent.setPackage(getPackageName());
         final PendingIntent sleepPI = PendingIntent.getBroadcast(this, TIMEOUT_INTENT_SLEEP_REQUEST_CODE, quitIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
         am.set(AlarmManager.RTC, System.currentTimeMillis() + durationMS, sleepPI);
         mStopAfterCurrent = stopAfterCurrent;
@@ -518,6 +520,7 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
 
         final AlarmManager am = (AlarmManager) this.getSystemService(Context.ALARM_SERVICE);
         final Intent quitIntent = new Intent(ACTION_SLEEPSTOP);
+        quitIntent.setPackage(getPackageName());
         final PendingIntent sleepPI = PendingIntent.getBroadcast(this, TIMEOUT_INTENT_SLEEP_REQUEST_CODE, quitIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
         am.cancel(sleepPI);
     }
@@ -541,6 +544,7 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
             // Start an alert within the AlarmManager to quit this service after a timeout (defined in SERVICE_CANCEL_TIME)
             AlarmManager am = (AlarmManager) this.getSystemService(Context.ALARM_SERVICE);
             Intent quitIntent = new Intent(ACTION_QUIT);
+            quitIntent.setPackage(getPackageName());
             PendingIntent quitPI = PendingIntent.getBroadcast(this, TIMEOUT_INTENT_QUIT_REQUEST_CODE, quitIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
             am.set(AlarmManager.RTC, System.currentTimeMillis() + SERVICE_CANCEL_TIME, quitPI);
 

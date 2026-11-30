@@ -112,6 +112,7 @@ public class OdysseyNotificationManager {
             // Set pendingintents
             // Previous song action
             Intent prevIntent = new Intent(PlaybackService.ACTION_PREVIOUS);
+            prevIntent.setPackage(mContext.getPackageName());
             PendingIntent prevPendingIntent = PendingIntent.getBroadcast(mContext, NOTIFICATION_INTENT_PREVIOUS, prevIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
             NotificationCompat.Action prevAction = new NotificationCompat.Action.Builder(R.drawable.ic_skip_previous_48dp, "Previous", prevPendingIntent).build();
 
@@ -120,10 +121,12 @@ public class OdysseyNotificationManager {
             int playPauseIcon;
             if (state == PlaybackService.PLAYSTATE.PLAYING) {
                 Intent pauseIntent = new Intent(PlaybackService.ACTION_PAUSE);
+                pauseIntent.setPackage(mContext.getPackageName());
                 playPauseIntent = PendingIntent.getBroadcast(mContext, NOTIFICATION_INTENT_PLAYPAUSE, pauseIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
                 playPauseIcon = R.drawable.ic_pause_48dp;
             } else {
                 Intent playIntent = new Intent(PlaybackService.ACTION_PLAY);
+                playIntent.setPackage(mContext.getPackageName());
                 playPauseIntent = PendingIntent.getBroadcast(mContext, NOTIFICATION_INTENT_PLAYPAUSE, playIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
                 playPauseIcon = R.drawable.ic_play_arrow_48dp;
             }
@@ -131,11 +134,13 @@ public class OdysseyNotificationManager {
 
             // Next song action
             Intent nextIntent = new Intent(PlaybackService.ACTION_NEXT);
+            nextIntent.setPackage(mContext.getPackageName());
             PendingIntent nextPendingIntent = PendingIntent.getBroadcast(mContext, NOTIFICATION_INTENT_NEXT, nextIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
             NotificationCompat.Action nextAction = new NotificationCompat.Action.Builder(R.drawable.ic_skip_next_48dp, "Next", nextPendingIntent).build();
 
             // Quit action
             Intent quitIntent = new Intent(PlaybackService.ACTION_QUIT);
+            quitIntent.setPackage(mContext.getPackageName());
             PendingIntent quitPendingIntent = PendingIntent.getBroadcast(mContext, NOTIFICATION_INTENT_QUIT, quitIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
             mNotificationBuilder.setDeleteIntent(quitPendingIntent);
 

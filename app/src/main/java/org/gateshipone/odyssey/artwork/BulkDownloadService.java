@@ -256,7 +256,7 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
 
             intentFilter.addAction(ACTION_CANCEL_BULKDOWNLOAD);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                registerReceiver(mBroadcastReceiver, intentFilter, RECEIVER_EXPORTED);
+                registerReceiver(mBroadcastReceiver, intentFilter, RECEIVER_NOT_EXPORTED);
             } else {
                 registerReceiver(mBroadcastReceiver, intentFilter);
             }
@@ -275,6 +275,7 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
 
         // Cancel action
         Intent nextIntent = new Intent(BulkDownloadService.ACTION_CANCEL_BULKDOWNLOAD);
+        nextIntent.setPackage(getPackageName());
         PendingIntent nextPendingIntent = PendingIntent.getBroadcast(getApplicationContext(), 1, nextIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
         androidx.core.app.NotificationCompat.Action cancelAction = new androidx.core.app.NotificationCompat.Action.Builder(R.drawable.ic_close_24dp, getString(R.string.dialog_action_cancel), nextPendingIntent).build();
 

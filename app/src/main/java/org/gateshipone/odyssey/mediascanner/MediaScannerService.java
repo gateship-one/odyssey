@@ -152,7 +152,7 @@ public class MediaScannerService extends Service {
                 intentFilter.addAction(ACTION_CANCEL_MEDIASCANNING);
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    registerReceiver(mBroadcastReceiver, intentFilter, RECEIVER_EXPORTED);
+                    registerReceiver(mBroadcastReceiver, intentFilter, RECEIVER_NOT_EXPORTED);
                 } else {
                     registerReceiver(mBroadcastReceiver, intentFilter);
                 }
@@ -170,6 +170,7 @@ public class MediaScannerService extends Service {
 
             // Cancel action
             Intent nextIntent = new Intent(MediaScannerService.ACTION_CANCEL_MEDIASCANNING);
+            nextIntent.setPackage(getPackageName());
             PendingIntent nextPendingIntent = PendingIntent.getBroadcast(getApplicationContext(), 1, nextIntent, PENDING_INTENT_UPDATE_CURRENT_FLAG);
             NotificationCompat.Action cancelAction = new NotificationCompat.Action.Builder(R.drawable.ic_close_24dp, getString(R.string.dialog_action_cancel), nextPendingIntent).build();
 
