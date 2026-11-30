@@ -23,8 +23,13 @@
 package org.gateshipone.odyssey.activities;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ListView;
 import android.widget.SimpleAdapter;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.color.MaterialColors;
 
@@ -47,7 +52,14 @@ public class OdysseyContributorsActivity extends GenericActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_odyssey_contributors);
 
-        getWindow().setStatusBarColor(MaterialColors.getColor(this, R.attr.app_color_content, 0));
+        View root = findViewById(R.id.activity_contributors_layout);
+        if (root != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+                return insets;
+            });
+        }
 
         ListView contributors = findViewById(R.id.contributors_listview);
 
