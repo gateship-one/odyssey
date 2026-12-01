@@ -27,14 +27,18 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
+import android.net.NetworkRequest;
 import android.os.Build;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 public class NetworkUtils {
 
     /**
      * Checks the current network state if an artwork download is allowed.
      *
-     * @param context     The current context to resolve the networkinfo
+     * @param context     The current context to resolve the network state
      * @param onlyUseWifi Flag if only a wifi connection is a valid network state
      * @return true if a download is allowed else false
      */
@@ -62,14 +66,78 @@ public class NetworkUtils {
                 return false;
             }
         } else {
-            final NetworkInfo networkInfo = cm.getActiveNetworkInfo();
+            return isDownloadAllowedLegacy(cm, onlyUseWifi);
+        }
+    }
 
-            if (networkInfo != null) {
-                final boolean isWifi = networkInfo.getType() == ConnectivityManager.TYPE_WIFI || networkInfo.getType() == ConnectivityManager.TYPE_ETHERNET;
+    /**
+     * Legacy fallback for API levels 21–22 where {@link ConnectivityManager#getActiveNetwork()}
+     * is unavailable.
+     */
+    @SuppressWarnings("deprecation")
+    private static boolean isDownloadAllowedLegacy(@NonNull final ConnectivityManager cm, final boolean onlyUseWifi) {
+        final NetworkInfo networkInfo = cm.getActiveNetworkInfo();
 
-                return !(onlyUseWifi && !isWifi);
-            } else {
-                return false;
+        if (networkInfo != null) {
+            final boolean isWifi = networkInfo.getType() == ConnectivityManager.TYPE_WIFI || networkInfo.getType() == ConnectivityManager.TYPE_ETHERNET;
+
+            return !(onlyUseWifi && !isWifi);
+        } else {
+            return false;
+        }
+    }
+
+    /**
+     * Registers a {@link ConnectivityManager.NetworkCallback} that invokes {@code onNetworkChanged}
+     * on the main thread whenever network connectivity or capabilities change.
+     */
+    @Nullable
+    public static ConnectivityManager.NetworkCallback registerNetworkCallback(
+            @NonNull final Context context,
+            @NonNull final Runnable onNetworkChanged) {
+        final ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) {
+            return null;
+        }
+
+        final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onLost(@NonNull Network network) {
+                OdysseyExecutors.runOnMainThread(onNetworkChanged);
+            }
+
+            @Override
+            public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities networkCapabilities) {
+                OdysseyExecutors.runOnMainThread(onNetworkChanged);
+            }
+        };
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            cm.registerDefaultNetworkCallback(callback);
+        } else {
+            final NetworkRequest request = new NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build();
+            cm.registerNetworkCallback(request, callback);
+        }
+        return callback;
+    }
+
+    /**
+     * Safely unregisters a previously registered {@link ConnectivityManager.NetworkCallback}.
+     */
+    public static void unregisterNetworkCallback(
+            @NonNull final Context context,
+            @Nullable final ConnectivityManager.NetworkCallback callback) {
+        if (callback == null) {
+            return;
+        }
+        final ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm != null) {
+            try {
+                cm.unregisterNetworkCallback(callback);
+            } catch (IllegalArgumentException ignored) {
+                // Callback was already unregistered
             }
         }
     }

@@ -26,17 +26,14 @@ import android.content.BroadcastReceiver;
 import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
-import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.util.Size;
 
-import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.android.volley.NetworkResponse;
@@ -157,11 +154,6 @@ public class ArtworkManager implements ArtProvider.ArtFetchError, InsertImageTas
         mArtistListeners = new ArrayList<>();
         mAlbumListeners = new ArrayList<>();
 
-        ConnectionStateReceiver receiver = new ConnectionStateReceiver();
-        IntentFilter filter = new IntentFilter();
-        filter.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
-        ContextCompat.registerReceiver(mApplicationContext, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
-
         SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(mApplicationContext);
         mArtistProvider = sharedPref.getString(mApplicationContext.getString(R.string.pref_artist_provider_key), mApplicationContext.getString(R.string.pref_artwork_provider_artist_default));
         mAlbumProvider = sharedPref.getString(mApplicationContext.getString(R.string.pref_album_provider_key), mApplicationContext.getString(R.string.pref_artwork_provider_album_default));
@@ -173,6 +165,8 @@ public class ArtworkManager implements ArtProvider.ArtFetchError, InsertImageTas
         mWifiOnly = sharedPref.getBoolean(mApplicationContext.getString(R.string.pref_download_wifi_only_key), mApplicationContext.getResources().getBoolean(R.bool.pref_download_wifi_default));
 
         mMinimumImageSizeValue = (int) mApplicationContext.getResources().getDimension(R.dimen.material_list_item_height);
+
+        NetworkUtils.registerNetworkCallback(mApplicationContext, this::onNetworkChanged);
     }
 
     public static synchronized ArtworkManager getInstance(Context context) {
@@ -584,18 +578,14 @@ public class ArtworkManager implements ArtProvider.ArtFetchError, InsertImageTas
         mApplicationContext.sendBroadcast(newImageIntent);
     }
 
-    private class ConnectionStateReceiver extends BroadcastReceiver {
-
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (!NetworkUtils.isDownloadAllowed(context, mWifiOnly)) {
-                if (BuildConfig.DEBUG) {
-                    Log.v(TAG, "Cancel all downloads because of connection change");
-                }
-
-                // Cancel all downloads
-                cancelAllRequests();
+    private void onNetworkChanged() {
+        if (!NetworkUtils.isDownloadAllowed(mApplicationContext, mWifiOnly)) {
+            if (BuildConfig.DEBUG) {
+                Log.v(TAG, "Cancel all downloads because of connection change");
             }
+
+            // Cancel all downloads
+            cancelAllRequests();
         }
     }
 }
