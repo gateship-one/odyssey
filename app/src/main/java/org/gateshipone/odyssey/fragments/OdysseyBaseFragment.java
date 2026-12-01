@@ -22,6 +22,7 @@
 
 package org.gateshipone.odyssey.fragments;
 
+import android.app.ActivityManager;
 import android.content.ComponentCallbacks2;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -160,12 +161,26 @@ abstract public class OdysseyBaseFragment<T extends GenericModel> extends Fragme
 
         @Override
         public void onTrimMemory(int level) {
-            // clear data only if the current fragment is attached to the activity
-            if (mTrimmingEnabled && level >= TRIM_MEMORY_RUNNING_LOW && isAdded()) {
+            // clear data only if the current fragment is attached to the activity and system memory is low
+            if (mTrimmingEnabled && level >= TRIM_MEMORY_BACKGROUND && isAdded() && isLowMemory()) {
                 getViewModel().clearData();
 
                 mDataReady = false;
             }
+        }
+
+        private boolean isLowMemory() {
+            final Context context = getContext();
+            if (context == null) {
+                return false;
+            }
+            final ActivityManager activityManager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (activityManager == null) {
+                return false;
+            }
+            final ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
+            activityManager.getMemoryInfo(memoryInfo);
+            return memoryInfo.lowMemory;
         }
 
         @Override
