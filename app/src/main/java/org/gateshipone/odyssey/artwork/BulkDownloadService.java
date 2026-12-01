@@ -80,6 +80,8 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
 
     public static final String BUNDLE_KEY_WIFI_ONLY = "org.gateshipone.odyssey.wifi_only";
 
+    private static final long WAKELOCK_TIMEOUT_MS = 10 * 60 * 1000L;
+
     private static final int PENDING_INTENT_UPDATE_CURRENT_FLAG =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT;
 
@@ -172,9 +174,10 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
 
             PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
             mWakelock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "odyssey:wakelock:bulkdownloader");
+            mWakelock.setReferenceCounted(false);
 
             // FIXME do some timeout checking. e.g. 5 minutes no new image then cancel the process
-            mWakelock.acquire();
+            mWakelock.acquire(WAKELOCK_TIMEOUT_MS);
 
             mArtworkManager = ArtworkManager.getInstance(getApplicationContext());
             mArtworkManager.initialize(artistProvider, albumProvider, mWifiOnly);
@@ -334,6 +337,9 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
 
             if (requestModel != null) {
                 if (checkRequest(requestModel)) {
+                    if (mWakelock != null) {
+                        mWakelock.acquire(WAKELOCK_TIMEOUT_MS);
+                    }
                     createRequest(requestModel);
                     return;
                 }
@@ -401,7 +407,7 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
         mNotificationManager.cancel(NOTIFICATION_ID);
         stopForeground(true);
         stopSelf();
-        if (mWakelock.isHeld()) {
+        if (mWakelock != null && mWakelock.isHeld()) {
             mWakelock.release();
         }
     }

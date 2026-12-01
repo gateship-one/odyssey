@@ -74,6 +74,8 @@ public class MediaScannerService extends Service {
      */
     private static final int MEDIASCANNER_BUNCH_SIZE = 100;
 
+    private static final long WAKELOCK_TIMEOUT_MS = 10 * 60 * 1000L;
+
     private static final int PENDING_INTENT_UPDATE_CURRENT_FLAG =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT;
 
@@ -141,8 +143,9 @@ public class MediaScannerService extends Service {
 
             PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
             mWakelock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "odyssey:wakelock:mediascanner");
+            mWakelock.setReferenceCounted(false);
 
-            mWakelock.acquire();
+            mWakelock.acquire(WAKELOCK_TIMEOUT_MS);
 
             if (mBroadcastReceiver == null) {
                 mBroadcastReceiver = new ActionReceiver();
@@ -234,6 +237,9 @@ public class MediaScannerService extends Service {
             listIterator.remove();
             i++;
         }
+        if (mWakelock != null) {
+            mWakelock.acquire(WAKELOCK_TIMEOUT_MS);
+        }
         MediaScannerConnection.scanFile(getApplicationContext(), bunch, null, new MediaScanCompletedCallback(bunch.length));
     }
 
@@ -245,7 +251,7 @@ public class MediaScannerService extends Service {
         mNotificationManager.cancel(NOTIFICATION_ID);
         stopForeground(true);
 
-        if (mWakelock.isHeld()) {
+        if (mWakelock != null && mWakelock.isHeld()) {
             mWakelock.release();
         }
 
