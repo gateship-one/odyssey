@@ -42,6 +42,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import org.gateshipone.odyssey.BuildConfig;
 import org.gateshipone.odyssey.R;
@@ -151,11 +152,7 @@ public class MediaScannerService extends Service {
 
                 intentFilter.addAction(ACTION_CANCEL_MEDIASCANNING);
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    registerReceiver(mBroadcastReceiver, intentFilter, RECEIVER_NOT_EXPORTED);
-                } else {
-                    registerReceiver(mBroadcastReceiver, intentFilter);
-                }
+                ContextCompat.registerReceiver(this, mBroadcastReceiver, intentFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
             }
 
             // create notification

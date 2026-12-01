@@ -41,6 +41,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import com.android.volley.NetworkResponse;
 import com.android.volley.VolleyError;
@@ -113,11 +114,7 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
         mConnectionStateChangeReceiver = new ConnectionStateReceiver();
         IntentFilter filter = new IntentFilter();
         filter.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            registerReceiver(mConnectionStateChangeReceiver, filter, RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(mConnectionStateChangeReceiver, filter);
-        }
+        ContextCompat.registerReceiver(this, mConnectionStateChangeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
@@ -255,11 +252,7 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
             IntentFilter intentFilter = new IntentFilter();
 
             intentFilter.addAction(ACTION_CANCEL_BULKDOWNLOAD);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                registerReceiver(mBroadcastReceiver, intentFilter, RECEIVER_NOT_EXPORTED);
-            } else {
-                registerReceiver(mBroadcastReceiver, intentFilter);
-            }
+            ContextCompat.registerReceiver(this, mBroadcastReceiver, intentFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
         }
 
         mBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
