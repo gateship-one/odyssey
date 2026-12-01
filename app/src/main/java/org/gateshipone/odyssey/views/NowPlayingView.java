@@ -121,6 +121,8 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
 
     private int mStatusBarHeight = 0;
     private int mNavBarHeight = 0;
+    private int mInsetLeft = 0;
+    private int mInsetRight = 0;
 
     /**
      * Main cover imageview
@@ -788,10 +790,13 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         //super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
-        measureChildren(widthMeasureSpec, heightMeasureSpec);
-
         int maxWidth = MeasureSpec.getSize(widthMeasureSpec);
         int maxHeight = MeasureSpec.getSize(heightMeasureSpec);
+
+        int childWidthMeasureSpec = MeasureSpec.makeMeasureSpec(
+                Math.max(0, maxWidth - mInsetLeft - mInsetRight),
+                MeasureSpec.getMode(widthMeasureSpec));
+        measureChildren(childWidthMeasureSpec, heightMeasureSpec);
 
         setMeasuredDimension(resolveSizeAndState(maxWidth, widthMeasureSpec, 0),
                 resolveSizeAndState(maxHeight, heightMeasureSpec, 0));
@@ -1002,11 +1007,16 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
     @Override
     public WindowInsets onApplyWindowInsets(WindowInsets insets) {
         WindowInsetsCompat insetsCompat = WindowInsetsCompat.toWindowInsetsCompat(insets, this);
-        Insets systemBars = insetsCompat.getInsets(WindowInsetsCompat.Type.systemBars());
+        Insets systemBars = insetsCompat.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
 
-        boolean changed = (mStatusBarHeight != systemBars.top) || (mNavBarHeight != systemBars.bottom);
+        boolean changed = (mStatusBarHeight != systemBars.top)
+                || (mNavBarHeight != systemBars.bottom)
+                || (mInsetLeft != systemBars.left)
+                || (mInsetRight != systemBars.right);
         mStatusBarHeight = systemBars.top;
         mNavBarHeight = systemBars.bottom;
+        mInsetLeft = systemBars.left;
+        mInsetRight = systemBars.right;
 
         if (changed) {
             requestLayout();
@@ -1036,18 +1046,21 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
             newTop = mStatusBarHeight + (int) (mDragRange * mDragOffset);
         }
 
+        int contentLeft = mInsetLeft;
+        int contentRight = Math.max(contentLeft, (r - l) - mInsetRight);
+
         // Request the upper part of the NowPlayingView (header)
         mHeaderView.layout(
-                0,
+                contentLeft,
                 newTop,
-                r,
+                contentRight,
                 newTop + mHeaderView.getMeasuredHeight());
 
         // Request the lower part of the NowPlayingView (main part)
         mMainView.layout(
-                0,
+                contentLeft,
                 newTop + mHeaderView.getMeasuredHeight(),
-                r,
+                contentRight,
                 b - mNavBarHeight);
     }
 

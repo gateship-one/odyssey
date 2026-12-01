@@ -21,3 +21,8 @@
 
 # Keep file names and line numbers in stack traces
 -keepattributes SourceFile,LineNumberTable
+
+# Keep EdgeToEdge.enable() visible for Google Play Console edge-to-edge static analysis
+-keep class androidx.activity.EdgeToEdge { public static *** enable*(...); }
+-keepnames class androidx.activity.ComponentActivity
+-keepnames class androidx.activity.SystemBarStyle

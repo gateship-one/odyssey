@@ -28,19 +28,24 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.RemoteException;
 
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.ColorUtils;
 import androidx.preference.PreferenceManager;
 
 import org.gateshipone.odyssey.R;
 import org.gateshipone.odyssey.playbackservice.IOdysseyPlaybackService;
 import org.gateshipone.odyssey.playbackservice.PlaybackServiceConnection;
 import org.gateshipone.odyssey.playbackservice.managers.PlaybackServiceStatusHelper;
+import org.gateshipone.odyssey.utils.ThemeUtils;
 
 public abstract class GenericActivity extends AppCompatActivity {
 
@@ -147,6 +152,8 @@ public abstract class GenericActivity extends AppCompatActivity {
 
         super.onCreate(savedInstanceState);
 
+        setupEdgeToEdge();
+
         // setup progressdialog
         mProgressDialog = new ProgressDialog(this);
         mProgressDialog.setMessage(getString(R.string.playbackservice_working));
@@ -161,6 +168,28 @@ public abstract class GenericActivity extends AppCompatActivity {
         // suggest that we want to change the music audio stream by hardware volume controls even
         // if no music is currently played
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
+    }
+
+    private void setupEdgeToEdge() {
+        boolean lightStatusBar = ColorUtils.calculateLuminance(getStatusBarBackgroundColor()) > 0.5;
+        boolean lightNavBar = ColorUtils.calculateLuminance(getNavigationBarBackgroundColor()) > 0.5;
+
+        SystemBarStyle statusBarStyle = lightStatusBar
+                ? SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                : SystemBarStyle.dark(Color.TRANSPARENT);
+        SystemBarStyle navigationBarStyle = lightNavBar
+                ? SystemBarStyle.light(Color.TRANSPARENT, Color.argb(0x80, 0x1b, 0x1b, 0x1b))
+                : SystemBarStyle.dark(Color.TRANSPARENT);
+
+        EdgeToEdge.enable(this, statusBarStyle, navigationBarStyle);
+    }
+
+    protected int getStatusBarBackgroundColor() {
+        return ThemeUtils.getThemeColor(this, R.attr.app_color_content);
+    }
+
+    protected int getNavigationBarBackgroundColor() {
+        return ThemeUtils.getThemeColor(this, R.attr.app_color_content);
     }
 
     @Override
