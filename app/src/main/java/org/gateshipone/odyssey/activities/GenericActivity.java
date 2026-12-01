@@ -30,7 +30,6 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.RemoteException;
 
@@ -38,6 +37,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.preference.PreferenceManager;
 
@@ -204,11 +204,7 @@ public abstract class GenericActivity extends AppCompatActivity {
         IntentFilter filter = new IntentFilter();
         filter.addAction(PlaybackServiceStatusHelper.MESSAGE_IDLE);
         filter.addAction(PlaybackServiceStatusHelper.MESSAGE_WORKING);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            registerReceiver(mPBSOperationFinishedReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(mPBSOperationFinishedReceiver, filter);
-        }
+        ContextCompat.registerReceiver(this, mPBSOperationFinishedReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (mServiceConnection != null) {
             mServiceConnection.openConnection();

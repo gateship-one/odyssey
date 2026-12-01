@@ -43,6 +43,7 @@ import android.os.Process;
 import android.util.Log;
 import android.widget.Toast;
 
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import org.gateshipone.odyssey.BuildConfig;
@@ -357,11 +358,7 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
             intentFilter.addAction(ArtworkManager.ACTION_NEW_ARTWORK_READY);
 
             // Register the receiver within the system
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                registerReceiver(mBroadcastControlReceiver, intentFilter, RECEIVER_NOT_EXPORTED);
-            } else {
-                registerReceiver(mBroadcastControlReceiver, intentFilter);
-            }
+            ContextCompat.registerReceiver(this, mBroadcastControlReceiver, intentFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
         }
 
         // Request the powermanager to initialize the transition wakelock

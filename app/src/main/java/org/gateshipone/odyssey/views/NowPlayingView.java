@@ -34,7 +34,6 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.media.audiofx.AudioEffect;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.provider.MediaStore;
@@ -58,6 +57,7 @@ import android.widget.ViewSwitcher;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.TooltipCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
@@ -1101,11 +1101,12 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
             mNowPlayingReceiver = null;
         }
         mNowPlayingReceiver = new NowPlayingReceiver();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            getContext().getApplicationContext().registerReceiver(mNowPlayingReceiver, new IntentFilter(PlaybackServiceStatusHelper.MESSAGE_NEWTRACKINFORMATION), Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            getContext().getApplicationContext().registerReceiver(mNowPlayingReceiver, new IntentFilter(PlaybackServiceStatusHelper.MESSAGE_NEWTRACKINFORMATION));
-        }
+        ContextCompat.registerReceiver(
+                getContext().getApplicationContext(),
+                mNowPlayingReceiver,
+                new IntentFilter(PlaybackServiceStatusHelper.MESSAGE_NEWTRACKINFORMATION),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+        );
         // get the playbackservice, when the connection is successfully established the timer gets restarted
         mServiceConnection.openConnection();
 
