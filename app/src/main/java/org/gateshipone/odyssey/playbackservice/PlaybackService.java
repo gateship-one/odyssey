@@ -2145,7 +2145,7 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
 
         @Override
         public void onTrimMemory(int level) {
-            if (level == TRIM_MEMORY_COMPLETE && getPlaybackState() != PLAYSTATE.PLAYING) {
+            if (level >= TRIM_MEMORY_BACKGROUND && getPlaybackState() != PLAYSTATE.PLAYING) {
                 stopService();
             }
         }
