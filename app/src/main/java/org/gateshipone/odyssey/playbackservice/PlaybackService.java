@@ -44,6 +44,9 @@ import android.util.Log;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
+import androidx.media.AudioAttributesCompat;
+import androidx.media.AudioFocusRequestCompat;
+import androidx.media.AudioManagerCompat;
 import androidx.preference.PreferenceManager;
 
 import org.gateshipone.odyssey.BuildConfig;
@@ -162,6 +165,11 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
      * when the audiofocus gets back to this class.
      */
     private boolean mLostAudioFocus = false;
+
+    /**
+     * Reusable audio focus request for requesting and abandoning focus.
+     */
+    private AudioFocusRequestCompat mAudioFocusRequest;
 
     /**
      * GaplessPlayer object that handles all the MediaPlayer objects and encapsulates the gapless
@@ -593,9 +601,7 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
             }
 
             // Request audio focus before doing anything
-            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            int result = audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-            if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            if (!requestAudioFocus()) {
                 // Abort command if we don't acquired the audio focus
                 return;
             }
@@ -853,9 +859,7 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
             TrackModel item = mCurrentList.get(mCurrentPlayingIndex);
 
             // Request audio focus before doing anything
-            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            int result = audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-            if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            if (!requestAudioFocus()) {
                 // Abort command if audio focus was not granted
                 return;
             }
@@ -1368,6 +1372,8 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
         if (state == PLAYSTATE.PLAYING || state == PLAYSTATE.PAUSE) {
             mPlayer.stop();
         }
+
+        abandonAudioFocus();
 
         saveState();
 
@@ -1994,6 +2000,34 @@ public class PlaybackService extends Service implements AudioManager.OnAudioFocu
             // No more tracks
             if (mNextPlayingIndex == -1) {
                 stop();
+            }
+        }
+    }
+
+    private boolean requestAudioFocus() {
+        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager == null) {
+            return false;
+        }
+        if (mAudioFocusRequest == null) {
+            AudioAttributesCompat audioAttributes = new AudioAttributesCompat.Builder()
+                    .setUsage(AudioAttributesCompat.USAGE_MEDIA)
+                    .setContentType(AudioAttributesCompat.CONTENT_TYPE_MUSIC)
+                    .build();
+            mAudioFocusRequest = new AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(audioAttributes)
+                    .setOnAudioFocusChangeListener(this)
+                    .build();
+        }
+        int result = AudioManagerCompat.requestAudioFocus(audioManager, mAudioFocusRequest);
+        return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+    }
+
+    private void abandonAudioFocus() {
+        if (mAudioFocusRequest != null) {
+            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (audioManager != null) {
+                AudioManagerCompat.abandonAudioFocusRequest(audioManager, mAudioFocusRequest);
             }
         }
     }
