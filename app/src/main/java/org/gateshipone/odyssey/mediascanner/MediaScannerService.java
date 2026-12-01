@@ -41,6 +41,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import org.gateshipone.odyssey.BuildConfig;
@@ -267,7 +268,7 @@ public class MediaScannerService extends Service {
         }
 
         mNotificationManager.cancel(NOTIFICATION_ID);
-        stopForeground(true);
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
 
         if (mWakelock != null && mWakelock.isHeld()) {
             mWakelock.release();
@@ -343,7 +344,7 @@ public class MediaScannerService extends Service {
                 mAbort = true;
                 // cancel notification
                 mNotificationManager.cancel(NOTIFICATION_ID);
-                stopForeground(true);
+                ServiceCompat.stopForeground(MediaScannerService.this, ServiceCompat.STOP_FOREGROUND_REMOVE);
             }
         }
     }

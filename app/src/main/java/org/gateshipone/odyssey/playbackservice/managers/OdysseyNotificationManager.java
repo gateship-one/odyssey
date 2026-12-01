@@ -35,6 +35,7 @@ import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 
 import org.gateshipone.odyssey.R;
 import org.gateshipone.odyssey.activities.OdysseyMainActivity;
@@ -193,7 +194,7 @@ public class OdysseyNotificationManager {
                         Log.e(TAG, "Failed to start foreground service: " + e.getMessage());
                     }
                 } else {
-                    ((Service) mContext).stopForeground(false);
+                    ServiceCompat.stopForeground((Service) mContext, ServiceCompat.STOP_FOREGROUND_DETACH);
                 }
             }
 
@@ -207,7 +208,7 @@ public class OdysseyNotificationManager {
     public void clearNotification() {
         if (mNotification != null) {
             if (mContext instanceof Service) {
-                ((Service) mContext).stopForeground(true);
+                ServiceCompat.stopForeground((Service) mContext, ServiceCompat.STOP_FOREGROUND_REMOVE);
                 mNotificationBuilder.setOngoing(false);
                 mNotificationManager.cancel(NOTIFICATION_ID);
             }
