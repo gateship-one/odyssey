@@ -1545,6 +1545,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
         shareIntent.setAction(Intent.ACTION_SEND);
         shareIntent.putExtra(Intent.EXTRA_STREAM, trackUri);
         shareIntent.setType("audio/*");
+        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         // start sharing
         getContext().startActivity(Intent.createChooser(shareIntent, getContext().getString(R.string.share_chooser_title)));
