@@ -35,6 +35,7 @@ import android.graphics.drawable.Drawable;
 import android.media.audiofx.AudioEffect;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.provider.MediaStore;
 import android.util.AttributeSet;
@@ -82,8 +83,6 @@ import org.gateshipone.odyssey.utils.FormatHelper;
 import org.gateshipone.odyssey.utils.ThemeUtils;
 
 import java.util.Locale;
-import java.util.Timer;
-import java.util.TimerTask;
 
 public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarChangeListener, PopupMenu.OnMenuItemClickListener, ArtworkManager.onNewAlbumImageListener,
         ArtworkManager.onNewArtistImageListener, SharedPreferences.OnSharedPreferenceChangeListener {
@@ -161,9 +160,17 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
     private CoverBitmapLoader mCoverLoader = null;
 
     /**
-     * Timer that periodically updates the state of the view (seekbar)
+     * Handler and runnable that periodically update the state of the view (seekbar)
      */
-    private Timer mRefreshTimer = null;
+    private final Handler mRefreshHandler = new Handler(Looper.getMainLooper());
+
+    private final Runnable mRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updateTrackPosition();
+            mRefreshHandler.postDelayed(this, 500);
+        }
+    };
 
     /**
      * Observer for information about the state of the draggable part of this view.
@@ -1069,13 +1076,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
      * Unregister the receiver for NowPlayingInformation intends, not needed anylonger.
      */
     public void onPause() {
-        if (mRefreshTimer != null) {
-            // Cancel the running refresh timer
-            mRefreshTimer.cancel();
-            mRefreshTimer.purge();
-            // Clean the reference
-            mRefreshTimer = null;
-        }
+        stopRefreshTask();
         if (mNowPlayingReceiver != null) {
             // Unregister the broadcast receiver
             getContext().getApplicationContext().unregisterReceiver(mNowPlayingReceiver);
@@ -1296,24 +1297,15 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
      * Stop the refresh task if one exists.
      */
     private void stopRefreshTask() {
-        if (mRefreshTimer != null) {
-            mRefreshTimer.cancel();
-            mRefreshTimer.purge();
-            mRefreshTimer = null;
-        }
+        mRefreshHandler.removeCallbacks(mRefreshRunnable);
     }
 
     /**
-     * Start a periodically time to update the seekbar. If one is already existing overwrite it.
+     * Start a periodic task to update the seekbar. If one is already existing, overwrite it.
      */
     private void startRefreshTask() {
-        if (mRefreshTimer != null) {
-            mRefreshTimer.cancel();
-            mRefreshTimer.purge();
-            mRefreshTimer = null;
-        }
-        mRefreshTimer = new Timer();
-        mRefreshTimer.scheduleAtFixedRate(new RefreshTask(), 0, 500);
+        mRefreshHandler.removeCallbacks(mRefreshRunnable);
+        mRefreshHandler.post(mRefreshRunnable);
     }
 
     /**
@@ -1556,22 +1548,6 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
 
         // start sharing
         getContext().startActivity(Intent.createChooser(shareIntent, getContext().getString(R.string.share_chooser_title)));
-    }
-
-    /**
-     * Private class that handles periodically updates of the duration views (seekbar, textviews)
-     */
-    private class RefreshTask extends TimerTask {
-
-        @Override
-        public void run() {
-            Activity activity = (Activity) getContext();
-            // Run on the UI thread because we are updating gui elements
-            if (activity != null) {
-                activity.runOnUiThread(NowPlayingView.this::updateTrackPosition);
-            }
-
-        }
     }
 
     /**
