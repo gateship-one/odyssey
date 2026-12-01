@@ -15,3 +15,9 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# Keep original class, method, and field names for readable crash logs
+-dontobfuscate
+
+# Keep file names and line numbers in stack traces
+-keepattributes SourceFile,LineNumberTable

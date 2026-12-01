@@ -48,7 +48,7 @@ public final class NowPlayingInformation implements Parcelable {
     @NonNull
     private final TrackModel mCurrentTrack;
 
-    public static Parcelable.Creator<NowPlayingInformation> CREATOR = new Parcelable.Creator<NowPlayingInformation>() {
+    public static final Parcelable.Creator<NowPlayingInformation> CREATOR = new Parcelable.Creator<NowPlayingInformation>() {
 
         @Override
         public NowPlayingInformation createFromParcel(Parcel source) {
