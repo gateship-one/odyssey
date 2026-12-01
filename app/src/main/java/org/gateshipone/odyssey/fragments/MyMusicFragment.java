@@ -41,9 +41,11 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SearchView;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapter;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager.widget.ViewPager;
 
@@ -172,7 +174,7 @@ public class MyMusicFragment extends Fragment implements TabLayout.OnTabSelected
         }
 
         // activate options menu in toolbar
-        setHasOptionsMenu(true);
+        setupMenu();
 
         // set start page
         final Bundle args = getArguments();
@@ -341,61 +343,64 @@ public class MyMusicFragment extends Fragment implements TabLayout.OnTabSelected
         mMyMusicPagerAdapter.notifyDataSetChanged();
     }
 
-    /**
-     * Initialize the options menu.
-     * Be sure to call {@link #setHasOptionsMenu} before.
-     *
-     * @param menu         The container for the custom options menu.
-     * @param menuInflater The inflater to instantiate the layout.
-     */
     @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
-        // Inflate the menu; this adds items to the action bar if it is present.
-        menuInflater.inflate(R.menu.options_menu_my_music, menu);
-
-        mOptionMenu = menu;
-
-        // get tint color
-        final int tintColor = ThemeUtils.getThemeColor(requireContext(), R.attr.app_color_on_surface);
-
-        Drawable drawable = mOptionMenu.findItem(R.id.action_search).getIcon();
-        drawable = DrawableCompat.wrap(drawable);
-        DrawableCompat.setTint(drawable, tintColor);
-        mOptionMenu.findItem(R.id.action_search).setIcon(drawable);
-
-        mSearchView = (SearchView) mOptionMenu.findItem(R.id.action_search).getActionView();
-
-        // Check if a search string is saved from before
-        if (mSearchString != null) {
-            // Expand the view
-            mSearchView.setIconified(false);
-            mOptionMenu.findItem(R.id.action_search).expandActionView();
-            // Set the query string
-            mSearchView.setQuery(mSearchString, true);
-        }
-
-        mSearchView.setOnQueryTextListener(new SearchTextObserver());
-
-        // show recents options only for the albums fragment
-        mOptionMenu.findItem(R.id.action_show_recent_albums).setVisible(mMyMusicViewPager.getCurrentItem() == 1);
-
-        super.onCreateOptionsMenu(menu, menuInflater);
+    public void onDestroyView() {
+        mOptionMenu = null;
+        mSearchView = null;
+        super.onDestroyView();
     }
 
     /**
-     * Hook called when an menu item in the options menu is selected.
-     *
-     * @param item The menu item that was selected.
-     * @return True if the hook was consumed here.
+     * Register the options menu provider for this fragment.
      */
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_show_recent_albums) {
-            mRecentAlbumsSelectedListener.onRecentAlbumsSelected();
-            return true;
-        }
+    private void setupMenu() {
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                // Inflate the menu; this adds items to the action bar if it is present.
+                menuInflater.inflate(R.menu.options_menu_my_music, menu);
 
-        return super.onOptionsItemSelected(item);
+                mOptionMenu = menu;
+
+                // get tint color
+                final int tintColor = ThemeUtils.getThemeColor(requireContext(), R.attr.app_color_on_surface);
+
+                Drawable drawable = mOptionMenu.findItem(R.id.action_search).getIcon();
+                if (drawable != null) {
+                    drawable = DrawableCompat.wrap(drawable);
+                    DrawableCompat.setTint(drawable, tintColor);
+                    mOptionMenu.findItem(R.id.action_search).setIcon(drawable);
+                }
+
+                mSearchView = (SearchView) mOptionMenu.findItem(R.id.action_search).getActionView();
+
+                if (mSearchView != null) {
+                    // Check if a search string is saved from before
+                    if (mSearchString != null) {
+                        // Expand the view
+                        mSearchView.setIconified(false);
+                        mOptionMenu.findItem(R.id.action_search).expandActionView();
+                        // Set the query string
+                        mSearchView.setQuery(mSearchString, true);
+                    }
+
+                    mSearchView.setOnQueryTextListener(new SearchTextObserver());
+                }
+
+                // show recents options only for the albums fragment
+                mOptionMenu.findItem(R.id.action_show_recent_albums).setVisible(mMyMusicViewPager.getCurrentItem() == 1);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.action_show_recent_albums) {
+                    mRecentAlbumsSelectedListener.onRecentAlbumsSelected();
+                    return true;
+                }
+
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     private SearchViewModel getViewModel() {

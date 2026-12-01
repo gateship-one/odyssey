@@ -40,6 +40,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 
@@ -157,7 +159,7 @@ public class ArtistAlbumsFragment extends OdysseyRecyclerFragment<AlbumModel, Ge
         mArtist = args.getParcelable(ARG_ARTISTMODEL);
         mBitmap = args.getParcelable(ARG_BITMAP);
 
-        setHasOptionsMenu(true);
+        setupMenu();
 
         mBitmapLoader = new CoverBitmapLoader(requireContext(), this);
 
@@ -372,48 +374,42 @@ public class ArtistAlbumsFragment extends OdysseyRecyclerFragment<AlbumModel, Ge
     }
 
     /**
-     * Initialize the options menu.
-     * Be sure to call {@link #setHasOptionsMenu} before.
-     *
-     * @param menu         The container for the custom options menu.
-     * @param menuInflater The inflater to instantiate the layout.
+     * Register the options menu provider for this fragment.
      */
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
-        // Inflate the menu; this adds items to the action bar if it is present.
-        menuInflater.inflate(R.menu.options_menu_artist_albums_fragment, menu);
+    private void setupMenu() {
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                // Inflate the menu; this adds items to the action bar if it is present.
+                menuInflater.inflate(R.menu.options_menu_artist_albums_fragment, menu);
 
-        // get tint color
-        int tintColor = ThemeUtils.getThemeColor(requireContext(), R.attr.app_color_on_surface);
+                // get tint color
+                int tintColor = ThemeUtils.getThemeColor(requireContext(), R.attr.app_color_on_surface);
 
-        Drawable drawable = menu.findItem(R.id.action_add_artist_albums).getIcon();
-        drawable = DrawableCompat.wrap(drawable);
-        DrawableCompat.setTint(drawable, tintColor);
-        menu.findItem(R.id.action_add_artist_albums).setIcon(drawable);
+                Drawable drawable = menu.findItem(R.id.action_add_artist_albums).getIcon();
+                if (drawable != null) {
+                    drawable = DrawableCompat.wrap(drawable);
+                    DrawableCompat.setTint(drawable, tintColor);
+                    menu.findItem(R.id.action_add_artist_albums).setIcon(drawable);
+                }
+            }
 
-        super.onCreateOptionsMenu(menu, menuInflater);
-    }
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                final int itemId = item.getItemId();
 
-    /**
-     * Hook called when an menu item in the options menu is selected.
-     *
-     * @param item The menu item that was selected.
-     * @return True if the hook was consumed here.
-     */
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        final int itemId = item.getItemId();
+                if (itemId == R.id.action_reset_artwork) {
+                    mToolbarAndFABCallback.setupToolbar(mArtist.getArtistName(), false, false, false);
+                    ArtworkManager.getInstance(getContext()).resetImage(mArtist);
+                    return true;
+                } else if (itemId == R.id.action_add_artist_albums) {
+                    enqueueArtist();
+                    return true;
+                }
 
-        if (itemId == R.id.action_reset_artwork) {
-            mToolbarAndFABCallback.setupToolbar(mArtist.getArtistName(), false, false, false);
-            ArtworkManager.getInstance(getContext()).resetImage(mArtist);
-            return true;
-        } else if (itemId == R.id.action_add_artist_albums) {
-            enqueueArtist();
-            return true;
-        }
-
-        return super.onOptionsItemSelected(item);
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     @Override
