@@ -52,7 +52,6 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
@@ -187,7 +186,6 @@ public class OdysseyMainActivity extends GenericActivity
 
         super.onCreate(savedInstanceState);
 
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
 
         // Disable automatic navigation bar contrast scrim.
@@ -273,7 +271,7 @@ public class OdysseyMainActivity extends GenericActivity
         View mainCoordinator = findViewById(R.id.main_coordinator_layout);
         if (mainCoordinator != null) {
             ViewCompat.setOnApplyWindowInsetsListener(mainCoordinator, (v, insets) -> {
-                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
                 ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
                 lp.bottomMargin = systemBars.bottom;
                 lp.leftMargin = systemBars.left;
@@ -290,7 +288,7 @@ public class OdysseyMainActivity extends GenericActivity
             navigationView.setNavigationItemSelectedListener(this);
             navigationView.setCheckedItem(navId);
             ViewCompat.setOnApplyWindowInsetsListener(navigationView, (v, insets) -> {
-                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
                 ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
                 lp.bottomMargin = systemBars.bottom;
                 v.setLayoutParams(lp);
@@ -343,6 +341,16 @@ public class OdysseyMainActivity extends GenericActivity
         checkBatteryOptimization();
 
         checkIfUseLocalImagesIsActive();
+    }
+
+    @Override
+    protected int getStatusBarBackgroundColor() {
+        return ThemeUtils.getThemeColor(this, R.attr.app_color_surface);
+    }
+
+    @Override
+    protected int getNavigationBarBackgroundColor() {
+        return Color.BLACK;
     }
 
     @Override
@@ -808,7 +816,6 @@ public class OdysseyMainActivity extends GenericActivity
         int alphaOffset = (((255 - (int) (255.0 * pos)) << 24) | 0xFFFFFF);
         // and with this mask to set the new alpha value.
         newColor &= (alphaOffset);
-        getWindow().setStatusBarColor(newColor);
         if (mDrawerLayout != null) {
             mDrawerLayout.setStatusBarBackgroundColor(newColor);
         }

@@ -15,3 +15,8 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# Keep EdgeToEdge.enable() visible for Google Play Console edge-to-edge static analysis
+-keep class androidx.activity.EdgeToEdge { public static *** enable*(...); }
+-keepnames class androidx.activity.ComponentActivity
+-keepnames class androidx.activity.SystemBarStyle
