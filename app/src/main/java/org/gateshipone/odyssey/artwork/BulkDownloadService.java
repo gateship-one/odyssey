@@ -96,7 +96,7 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
 
     private PowerManager.WakeLock mWakelock;
 
-    private ConnectionStateReceiver mConnectionStateChangeReceiver;
+    private ConnectivityManager.NetworkCallback mNetworkCallback;
 
     private boolean mWifiOnly;
 
@@ -113,17 +113,16 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
     public void onCreate() {
         super.onCreate();
         mNotificationManager = (NotificationManager) this.getSystemService(Context.NOTIFICATION_SERVICE);
-
-        mConnectionStateChangeReceiver = new ConnectionStateReceiver();
-        IntentFilter filter = new IntentFilter();
-        filter.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
-        ContextCompat.registerReceiver(this, mConnectionStateChangeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
     public void onDestroy() {
-        unregisterReceiver(mBroadcastReceiver);
-        unregisterReceiver(mConnectionStateChangeReceiver);
+        if (mBroadcastReceiver != null) {
+            unregisterReceiver(mBroadcastReceiver);
+            mBroadcastReceiver = null;
+        }
+        NetworkUtils.unregisterNetworkCallback(this, mNetworkCallback);
+        mNetworkCallback = null;
 
         super.onDestroy();
     }
@@ -257,6 +256,10 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
 
             intentFilter.addAction(ACTION_CANCEL_BULKDOWNLOAD);
             ContextCompat.registerReceiver(this, mBroadcastReceiver, intentFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
+        }
+
+        if (mNetworkCallback == null) {
+            mNetworkCallback = NetworkUtils.registerNetworkCallback(this, this::onNetworkChanged);
         }
 
         mBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
@@ -401,6 +404,9 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
     }
 
     private void finishedLoading() {
+        NetworkUtils.unregisterNetworkCallback(this, mNetworkCallback);
+        mNetworkCallback = null;
+
         mArtworkRequestQueue.clear();
 
         ArtworkManager.getInstance(getApplicationContext()).cancelAllRequests();
@@ -465,19 +471,14 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
         }
     }
 
-    private class ConnectionStateReceiver extends BroadcastReceiver {
-
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (!NetworkUtils.isDownloadAllowed(context, mWifiOnly)) {
-                if (BuildConfig.DEBUG) {
-                    Log.v(TAG, "Cancel all downloads because of connection change");
-                }
-
-                // Cancel all downloads
-                finishedLoading();
+    private void onNetworkChanged() {
+        if (!NetworkUtils.isDownloadAllowed(this, mWifiOnly)) {
+            if (BuildConfig.DEBUG) {
+                Log.v(TAG, "Cancel all downloads because of connection change");
             }
 
+            // Cancel all downloads
+            finishedLoading();
         }
     }
 }
