@@ -23,7 +23,6 @@
 package org.gateshipone.odyssey.viewmodels;
 
 import android.app.Application;
-import android.os.AsyncTask;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
@@ -32,7 +31,6 @@ import androidx.lifecycle.ViewModelProvider;
 import org.gateshipone.odyssey.models.FileModel;
 import org.gateshipone.odyssey.utils.PermissionHelper;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 
 public class FileViewModel extends GenericViewModel<FileModel> {
@@ -49,37 +47,8 @@ public class FileViewModel extends GenericViewModel<FileModel> {
     }
 
     @Override
-    void loadData() {
-        new FileLoaderTask(this).execute();
-    }
-
-    private static class FileLoaderTask extends AsyncTask<Void, Void, List<FileModel>> {
-
-        private final WeakReference<FileViewModel> mViewModel;
-
-        FileLoaderTask(final FileViewModel viewModel) {
-            mViewModel = new WeakReference<>(viewModel);
-        }
-
-        @Override
-        protected List<FileModel> doInBackground(Void... voids) {
-            final FileViewModel model = mViewModel.get();
-
-            if (model != null) {
-                return PermissionHelper.getFilesForDirectory(model.getApplication(), model.mCurrentDirectory);
-            }
-
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(List<FileModel> result) {
-            final FileViewModel model = mViewModel.get();
-
-            if (model != null) {
-                model.setData(result);
-            }
-        }
+    List<FileModel> loadDataInBackground() {
+        return PermissionHelper.getFilesForDirectory(getApplication(), mCurrentDirectory);
     }
 
     public static class FileViewModelFactory implements ViewModelProvider.Factory {

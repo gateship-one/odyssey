@@ -23,7 +23,6 @@
 package org.gateshipone.odyssey.viewmodels;
 
 import android.app.Application;
-import android.os.AsyncTask;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
@@ -34,7 +33,6 @@ import org.gateshipone.odyssey.models.PlaylistModel;
 import org.gateshipone.odyssey.playbackservice.storage.OdysseyDatabaseManager;
 import org.gateshipone.odyssey.utils.MusicLibraryHelper;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -60,69 +58,40 @@ public class PlaylistViewModel extends GenericViewModel<PlaylistModel> {
     }
 
     @Override
-    void loadData() {
-        new PlaylistLoaderTask(this).execute();
-    }
+    List<PlaylistModel> loadDataInBackground() {
+        final Application application = getApplication();
 
-    private static class PlaylistLoaderTask extends AsyncTask<Void, Void, List<PlaylistModel>> {
+        final List<PlaylistModel> playlists = new ArrayList<>();
 
-        private final WeakReference<PlaylistViewModel> mViewModel;
-
-        PlaylistLoaderTask(final PlaylistViewModel viewModel) {
-            mViewModel = new WeakReference<>(viewModel);
+        if (mAddHeader) {
+            // add a dummy playlist for the choose playlist dialog
+            // this playlist represents the action to create a new playlist in the dialog
+            playlists.add(new PlaylistModel(application.getString(R.string.create_new_playlist), -1, PlaylistModel.PLAYLIST_TYPES.CREATE_NEW));
         }
 
-        @Override
-        protected List<PlaylistModel> doInBackground(Void... voids) {
-            final PlaylistViewModel model = mViewModel.get();
+        if (!mOnlyOdysseyPlaylists) {
+            // add playlists from the mediastore
+            playlists.addAll(MusicLibraryHelper.getAllPlaylists(application));
+        }
 
-            if (model != null) {
-                final Application application = model.getApplication();
+        // add playlists from odyssey local storage
+        playlists.addAll(OdysseyDatabaseManager.getInstance(application).getPlaylists());
 
-                List<PlaylistModel> playlists = new ArrayList<>();
-
-                if (model.mAddHeader) {
-                    // add a dummy playlist for the choose playlist dialog
-                    // this playlist represents the action to create a new playlist in the dialog
-                    playlists.add(new PlaylistModel(application.getString(R.string.create_new_playlist), -1, PlaylistModel.PLAYLIST_TYPES.CREATE_NEW));
-                }
-
-                if (!model.mOnlyOdysseyPlaylists) {
-                    // add playlists from the mediastore
-                    playlists.addAll(MusicLibraryHelper.getAllPlaylists(application));
-                }
-
-                // add playlists from odyssey local storage
-                playlists.addAll(OdysseyDatabaseManager.getInstance(application).getPlaylists());
-
-                // sort the playlist
-                Collections.sort(playlists, (p1, p2) -> {
-                    // make sure that the place holder for a new playlist is always at the top
-                    if (p1.getPlaylistType() == PlaylistModel.PLAYLIST_TYPES.CREATE_NEW) {
-                        return -1;
-                    }
-
-                    if (p2.getPlaylistType() == PlaylistModel.PLAYLIST_TYPES.CREATE_NEW) {
-                        return 1;
-                    }
-
-                    return p1.getPlaylistName().compareToIgnoreCase(p2.getPlaylistName());
-                });
-
-                return playlists;
+        // sort the playlist
+        Collections.sort(playlists, (p1, p2) -> {
+            // make sure that the place holder for a new playlist is always at the top
+            if (p1.getPlaylistType() == PlaylistModel.PLAYLIST_TYPES.CREATE_NEW) {
+                return -1;
             }
 
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(List<PlaylistModel> result) {
-            final PlaylistViewModel model = mViewModel.get();
-
-            if (model != null) {
-                model.setData(result);
+            if (p2.getPlaylistType() == PlaylistModel.PLAYLIST_TYPES.CREATE_NEW) {
+                return 1;
             }
-        }
+
+            return p1.getPlaylistName().compareToIgnoreCase(p2.getPlaylistName());
+        });
+
+        return playlists;
     }
 
     public static class PlaylistViewModelFactory implements ViewModelProvider.Factory {

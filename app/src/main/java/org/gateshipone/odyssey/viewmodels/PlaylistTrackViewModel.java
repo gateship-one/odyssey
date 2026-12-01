@@ -23,7 +23,6 @@
 package org.gateshipone.odyssey.viewmodels;
 
 import android.app.Application;
-import android.os.AsyncTask;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
@@ -37,7 +36,6 @@ import org.gateshipone.odyssey.utils.MusicLibraryHelper;
 import org.gateshipone.odyssey.utils.PlaylistParser;
 import org.gateshipone.odyssey.utils.PlaylistParserFactory;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 
 public class PlaylistTrackViewModel extends GenericViewModel<TrackModel> {
@@ -54,52 +52,23 @@ public class PlaylistTrackViewModel extends GenericViewModel<TrackModel> {
     }
 
     @Override
-    void loadData() {
-        new PlaylistLoaderTask(this).execute();
-    }
+    List<TrackModel> loadDataInBackground() {
+        final Application application = getApplication();
 
-    private static class PlaylistLoaderTask extends AsyncTask<Void, Void, List<TrackModel>> {
-
-        private final WeakReference<PlaylistTrackViewModel> mViewModel;
-
-        PlaylistLoaderTask(final PlaylistTrackViewModel viewModel) {
-            mViewModel = new WeakReference<>(viewModel);
-        }
-
-        @Override
-        protected List<TrackModel> doInBackground(Void... voids) {
-            final PlaylistTrackViewModel model = mViewModel.get();
-
-            if (model != null) {
-
-                final PlaylistModel playlist = model.mPlaylistModel;
-                final Application application = model.getApplication();
-
-                switch (playlist.getPlaylistType()) {
-                    case MEDIASTORE:
-                        return MusicLibraryHelper.getTracksForPlaylist(playlist.getPlaylistId(), application);
-                    case ODYSSEY_LOCAL:
-                        return OdysseyDatabaseManager.getInstance(application).getTracksForPlaylist(playlist.getPlaylistId());
-                    case FILE:
-                        PlaylistParser parser = PlaylistParserFactory.getParser(new FileModel(playlist.getPlaylistPath()));
-                        if (parser == null) {
-                            return null;
-                        }
-                        return parser.parseList(model.getApplication());
+        switch (mPlaylistModel.getPlaylistType()) {
+            case MEDIASTORE:
+                return MusicLibraryHelper.getTracksForPlaylist(mPlaylistModel.getPlaylistId(), application);
+            case ODYSSEY_LOCAL:
+                return OdysseyDatabaseManager.getInstance(application).getTracksForPlaylist(mPlaylistModel.getPlaylistId());
+            case FILE:
+                final PlaylistParser parser = PlaylistParserFactory.getParser(new FileModel(mPlaylistModel.getPlaylistPath()));
+                if (parser == null) {
+                    return null;
                 }
-            }
-
-            return null;
+                return parser.parseList(application);
         }
 
-        @Override
-        protected void onPostExecute(List<TrackModel> result) {
-            final PlaylistTrackViewModel model = mViewModel.get();
-
-            if (model != null) {
-                model.setData(result);
-            }
-        }
+        return null;
     }
 
     public static class PlaylistTrackViewModelFactory implements ViewModelProvider.Factory {

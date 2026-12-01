@@ -135,7 +135,7 @@ public abstract class GenericImageViewItem extends RelativeLayout implements Cov
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         if (mLoaderTask != null) {
-            mLoaderTask.cancel(true);
+            mLoaderTask.cancel();
             mLoaderTask = null;
         }
     }
@@ -158,7 +158,7 @@ public abstract class GenericImageViewItem extends RelativeLayout implements Cov
         } else {
             // Cancel old task
             if (mLoaderTask != null) {
-                mLoaderTask.cancel(true);
+                mLoaderTask.cancel();
             }
             mLoaderTask = null;
 

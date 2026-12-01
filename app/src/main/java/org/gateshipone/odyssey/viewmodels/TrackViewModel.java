@@ -24,7 +24,6 @@ package org.gateshipone.odyssey.viewmodels;
 
 import android.app.Application;
 import android.content.SharedPreferences;
-import android.os.AsyncTask;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
@@ -35,7 +34,6 @@ import org.gateshipone.odyssey.R;
 import org.gateshipone.odyssey.models.TrackModel;
 import org.gateshipone.odyssey.utils.MusicLibraryHelper;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 
 public class TrackViewModel extends GenericViewModel<TrackModel> {
@@ -52,49 +50,20 @@ public class TrackViewModel extends GenericViewModel<TrackModel> {
     }
 
     @Override
-    void loadData() {
-        new TrackLoaderTask(this).execute();
-    }
+    List<TrackModel> loadDataInBackground() {
+        final Application application = getApplication();
 
-    private static class TrackLoaderTask extends AsyncTask<Void, Void, List<TrackModel>> {
+        if (mAlbumId == -1) {
+            // load all tracks
+            return MusicLibraryHelper.getAllTracks(null, application);
+        } else {
+            // load album tracks
 
-        private final WeakReference<TrackViewModel> mViewModel;
+            // read order preference
+            final SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(application);
+            final String orderKey = sharedPref.getString(application.getString(R.string.pref_album_tracks_sort_order_key), application.getString(R.string.pref_album_tracks_sort_default));
 
-        TrackLoaderTask(final TrackViewModel viewModel) {
-            mViewModel = new WeakReference<>(viewModel);
-        }
-
-        @Override
-        protected List<TrackModel> doInBackground(Void... voids) {
-            final TrackViewModel model = mViewModel.get();
-
-            if (model != null) {
-                final Application application = model.getApplication();
-
-                if (model.mAlbumId == -1) {
-                    // load all tracks
-                    return MusicLibraryHelper.getAllTracks(null, application);
-                } else {
-                    // load album tracks
-
-                    // read order preference
-                    final SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(application);
-                    final String orderKey = sharedPref.getString(application.getString(R.string.pref_album_tracks_sort_order_key), application.getString(R.string.pref_album_tracks_sort_default));
-
-                    return MusicLibraryHelper.getTracksForAlbum(model.mAlbumId, orderKey, application);
-                }
-            }
-
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(List<TrackModel> result) {
-            final TrackViewModel model = mViewModel.get();
-
-            if (model != null) {
-                model.setData(result);
-            }
+            return MusicLibraryHelper.getTracksForAlbum(mAlbumId, orderKey, application);
         }
     }
 

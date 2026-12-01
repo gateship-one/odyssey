@@ -23,7 +23,6 @@
 package org.gateshipone.odyssey.utils;
 
 import android.graphics.Bitmap;
-import android.os.AsyncTask;
 import android.util.Pair;
 
 import org.gateshipone.odyssey.adapter.ScrollSpeedAdapter;
@@ -35,15 +34,17 @@ import org.gateshipone.odyssey.models.GenericModel;
 import org.gateshipone.odyssey.models.TrackModel;
 import org.gateshipone.odyssey.viewitems.CoverLoadable;
 
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * Loader class for covers
  */
-public class AsyncLoader extends AsyncTask<AsyncLoader.CoverViewHolder, Void, Bitmap> {
-    private static final String TAG = AsyncLoader.class.getSimpleName();
+public class AsyncLoader {
 
-    private CoverViewHolder mCover;
+    private final AtomicBoolean mCancelled = new AtomicBoolean(false);
 
-    private long mStartTime;
+    private Future<?> mFuture;
 
     /**
      * Wrapper class for covers
@@ -56,71 +57,87 @@ public class AsyncLoader extends AsyncTask<AsyncLoader.CoverViewHolder, Void, Bi
         public ScrollSpeedAdapter mAdapter;
     }
 
-    @Override
-    protected Bitmap doInBackground(CoverViewHolder... params) {
-        // Save the time when loading started for later duration calculation
-        mStartTime = System.currentTimeMillis();
+    public void execute(final CoverViewHolder cover) {
+        // Snapshot mutable holder fields on the calling thread to avoid races if the view is recycled.
+        final Pair<Integer, Integer> imageDimension = cover.imageDimension;
+        final CoverLoadable coverLoadable = cover.coverLoadable;
+        final ArtworkManager artworkManager = cover.artworkManager;
+        final GenericModel modelItem = cover.modelItem;
+        final ScrollSpeedAdapter adapter = cover.mAdapter;
 
-        mCover = params[0];
+        mFuture = OdysseyExecutors.submitIo(() -> {
+            if (mCancelled.get()) {
+                return;
+            }
+
+            // Save the time when loading started for later duration calculation
+            final long startTime = System.currentTimeMillis();
+            final Bitmap image = loadBitmap(artworkManager, modelItem, imageDimension);
+
+            if (mCancelled.get() || image == null) {
+                return;
+            }
+
+            OdysseyExecutors.runOnMainThread(() -> {
+                if (mCancelled.get()) {
+                    return;
+                }
+                if (adapter != null) {
+                    adapter.addImageLoadTime(System.currentTimeMillis() - startTime);
+                }
+                coverLoadable.setImage(image);
+            });
+        });
+    }
+
+    public void cancel() {
+        mCancelled.set(true);
+        if (mFuture != null) {
+            mFuture.cancel(false);
+        }
+    }
+
+    private Bitmap loadBitmap(final ArtworkManager artworkManager,
+                              final GenericModel modelItem,
+                              final Pair<Integer, Integer> imageDimension) {
         Bitmap image = null;
-        // Check if model item is artist or album
-        if (mCover.modelItem instanceof ArtistModel) {
-            ArtistModel artist = (ArtistModel) mCover.modelItem;
-
+        // Check if model item is artist, album, or track
+        if (modelItem instanceof ArtistModel artist) {
             try {
                 // Check if image is available. If it is not yet fetched it will throw an exception
                 // If it was already searched for and not found, this will be null.
-                image = mCover.artworkManager.getImage(artist, mCover.imageDimension.first, mCover.imageDimension.second, false);
+                image = artworkManager.getImage(artist, imageDimension.first, imageDimension.second, false);
             } catch (ImageNotFoundException e) {
                 // Check if fetching for this item is already ongoing
                 if (!artist.getFetching()) {
                     // If not set it as ongoing and request the image fetch.
-                    mCover.artworkManager.fetchImage(artist);
+                    artworkManager.fetchImage(artist);
                     artist.setFetching(true);
                 }
             }
-        } else if (mCover.modelItem instanceof AlbumModel) {
-            AlbumModel album = (AlbumModel) mCover.modelItem;
-
+        } else if (modelItem instanceof AlbumModel album) {
             try {
                 // Check if image is available. If it is not yet fetched it will throw an exception.
                 // If it was already searched for and not found, this will be null.
-                image = mCover.artworkManager.getImage(album, mCover.imageDimension.first, mCover.imageDimension.second, false);
+                image = artworkManager.getImage(album, imageDimension.first, imageDimension.second, false);
             } catch (ImageNotFoundException e) {
                 // Check if fetching for this item is already ongoing
                 if (!album.getFetching()) {
                     // If not set it as ongoing and request the image fetch.
-                    mCover.artworkManager.fetchImage(album);
+                    artworkManager.fetchImage(album);
                     album.setFetching(true);
                 }
             }
-        } else if (mCover.modelItem instanceof TrackModel) {
-            TrackModel track = (TrackModel) mCover.modelItem;
-
+        } else if (modelItem instanceof TrackModel track) {
             try {
                 // Check if image is available. If it is not yet fetched it will throw an exception.
                 // If it was already searched for and not found, this will be null.
-                image = mCover.artworkManager.getImage(track, mCover.imageDimension.first, mCover.imageDimension.second, false);
+                image = artworkManager.getImage(track, imageDimension.first, imageDimension.second, false);
             } catch (ImageNotFoundException e) {
                 // If not set it as ongoing and request the image fetch.
-                mCover.artworkManager.fetchImage(track);
+                artworkManager.fetchImage(track);
             }
         }
         return image;
-    }
-
-
-    @Override
-    protected void onPostExecute(Bitmap result) {
-
-        super.onPostExecute(result);
-
-        // set mCover if exists
-        if (result != null) {
-            if (mCover.mAdapter != null) {
-                mCover.mAdapter.addImageLoadTime(System.currentTimeMillis() - mStartTime);
-            }
-            mCover.coverLoadable.setImage(result);
-        }
     }
 }

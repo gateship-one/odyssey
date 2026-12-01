@@ -33,7 +33,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -49,12 +48,13 @@ import org.gateshipone.odyssey.R;
 import org.gateshipone.odyssey.models.FileModel;
 import org.gateshipone.odyssey.utils.FileExplorerHelper;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MediaScannerService extends Service {
     private static final String TAG = MediaScannerService.class.getSimpleName();
@@ -91,7 +91,9 @@ public class MediaScannerService extends Service {
 
     private PowerManager.WakeLock mWakelock;
 
-    private boolean mAbort;
+    private volatile boolean mAbort;
+
+    private ExecutorService mExecutor;
 
     @Nullable
     @Override
@@ -103,11 +105,17 @@ public class MediaScannerService extends Service {
     public void onCreate() {
         super.onCreate();
         mNotificationManager = (NotificationManager) this.getSystemService(Context.NOTIFICATION_SERVICE);
+        mExecutor = Executors.newSingleThreadExecutor();
     }
 
     @Override
     public void onDestroy() {
-        unregisterReceiver(mBroadcastReceiver);
+        if (mExecutor != null) {
+            mExecutor.shutdownNow();
+        }
+        if (mBroadcastReceiver != null) {
+            unregisterReceiver(mBroadcastReceiver);
+        }
         super.onDestroy();
     }
 
@@ -205,8 +213,18 @@ public class MediaScannerService extends Service {
         }
     }
 
-    private void scanDirectory(FileModel basePath) {
-        new ListCreationTask(this).execute(basePath);
+    private void scanDirectory(final FileModel basePath) {
+        mExecutor.execute(() -> {
+            final List<FileModel> files = new ArrayList<>(
+                    FileExplorerHelper.getInstance().getMissingDBFiles(getApplicationContext(), basePath)
+            );
+            if (BuildConfig.DEBUG) {
+                Log.v(TAG, "Got missing tracks: " + files.size());
+            }
+            if (!mAbort) {
+                scanFileList(files);
+            }
+        });
     }
 
     private void scanFileList(List<FileModel> files) {
@@ -327,34 +345,6 @@ public class MediaScannerService extends Service {
                 mNotificationManager.cancel(NOTIFICATION_ID);
                 stopForeground(true);
             }
-        }
-    }
-
-    private static class ListCreationTask extends AsyncTask<FileModel, Integer, List<FileModel>> {
-
-        private final WeakReference<MediaScannerService> mMediaScannerService;
-
-        public ListCreationTask(final MediaScannerService mediaScannerService) {
-            mMediaScannerService = new WeakReference<>(mediaScannerService);
-        }
-
-        @Override
-        protected List<FileModel> doInBackground(FileModel... params) {
-            final MediaScannerService mediaScannerService = mMediaScannerService.get();
-
-            final List<FileModel> files = new ArrayList<>();
-
-            if (mediaScannerService != null) {
-
-                files.addAll(FileExplorerHelper.getInstance().getMissingDBFiles(mediaScannerService.getApplicationContext(), params[0]));
-                if (BuildConfig.DEBUG) {
-                    Log.v(TAG, "Got missing tracks: " + files.size());
-                }
-
-                mediaScannerService.scanFileList(files);
-            }
-
-            return files;
         }
     }
 

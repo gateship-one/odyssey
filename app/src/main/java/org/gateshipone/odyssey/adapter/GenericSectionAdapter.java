@@ -228,7 +228,7 @@ public abstract class GenericSectionAdapter<T extends GenericModel> extends Base
 
     private void startFilterTask() {
         if (mFilterTask != null) {
-            mFilterTask.cancel(true);
+            mFilterTask.cancel();
         }
         mFilterTask = provideFilterTask();
 
