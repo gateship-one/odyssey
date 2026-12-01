@@ -23,7 +23,7 @@
 package org.gateshipone.odyssey.playbackservice;
 
 import android.content.Intent;
-import android.media.AudioManager;
+import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.MediaPlayer.OnPreparedListener;
 import android.media.audiofx.AudioEffect;
@@ -53,6 +53,11 @@ public class GaplessPlayer {
      * Timeout after which the {@link MediaPlayer} is released (ms)
      */
     private static final int RELEASE_PLAYER_TIMEOUT = 30 * 1000;
+
+    private static final AudioAttributes MUSIC_AUDIO_ATTRIBUTES = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build();
 
     public enum REASON {
         IOError, SecurityError, StateError, ArgumentError
@@ -177,8 +182,8 @@ public class GaplessPlayer {
         mCurrentMediaPlayer = new MediaPlayer();
         mCurrentPrepared = false;
 
-        // Set the type of the stream to music.
-        mCurrentMediaPlayer.setAudioStreamType(AudioManager.STREAM_MUSIC);
+        // Set the audio attributes to music.
+        mCurrentMediaPlayer.setAudioAttributes(MUSIC_AUDIO_ATTRIBUTES);
         try {
             mCurrentMediaPlayer.setDataSource(mPlaybackService.getApplicationContext(),
                     uri);
@@ -402,8 +407,8 @@ public class GaplessPlayer {
             // Set the prepare finished listener
             mNextMediaPlayer.setOnPreparedListener(mSecondaryPreparedListener);
 
-            // Set the playback type to music again
-            mNextMediaPlayer.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            // Set the audio attributes to music again
+            mNextMediaPlayer.setAudioAttributes(MUSIC_AUDIO_ATTRIBUTES);
 
             try {
                 // Try setting the data source
