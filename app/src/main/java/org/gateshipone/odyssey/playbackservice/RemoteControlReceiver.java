@@ -28,6 +28,8 @@ import android.content.Intent;
 import android.util.Log;
 import android.view.KeyEvent;
 
+import androidx.core.content.IntentCompat;
+
 import org.gateshipone.odyssey.BuildConfig;
 
 public class RemoteControlReceiver extends BroadcastReceiver {
@@ -37,9 +39,9 @@ public class RemoteControlReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())) {
 
-            final KeyEvent event = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+            final KeyEvent event = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent.class);
 
-            if (event.getAction() == KeyEvent.ACTION_UP) {
+            if (event != null && event.getAction() == KeyEvent.ACTION_UP) {
 
                 if (BuildConfig.DEBUG) {
                     Log.v(TAG, "Received key: " + event);

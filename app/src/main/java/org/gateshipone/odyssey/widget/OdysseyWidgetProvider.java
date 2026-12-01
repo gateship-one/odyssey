@@ -33,6 +33,7 @@ import android.os.Build;
 import android.widget.RemoteViews;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.IntentCompat;
 
 import org.gateshipone.odyssey.R;
 import org.gateshipone.odyssey.activities.OdysseyMainActivity;
@@ -99,7 +100,7 @@ OdysseyWidgetProvider extends AppWidgetProvider {
         switch (action) {
             case PlaybackServiceStatusHelper.MESSAGE_NEWTRACKINFORMATION: {
                 // Extract the payload from the intent
-                NowPlayingInformation info = intent.getParcelableExtra(PlaybackServiceStatusHelper.INTENT_NOWPLAYINGNAME);
+                NowPlayingInformation info = IntentCompat.getParcelableExtra(intent, PlaybackServiceStatusHelper.INTENT_NOWPLAYINGNAME, NowPlayingInformation.class);
 
                 // Check if a payload was sent
                 if (null != info) {

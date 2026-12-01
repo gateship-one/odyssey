@@ -39,6 +39,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.os.BundleCompat;
 import androidx.core.view.MenuProvider;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
@@ -129,7 +130,7 @@ public class PlaylistTracksFragment extends OdysseyFragment<TrackModel> implemen
 
         Bundle args = requireArguments();
 
-        mPlaylistModel = args.getParcelable(ARG_PLAYLISTMODEL);
+        mPlaylistModel = BundleCompat.getParcelable(args, ARG_PLAYLISTMODEL, PlaylistModel.class);
 
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext());
         mClickAction = PreferenceHelper.getClickAction(sharedPreferences, requireContext());

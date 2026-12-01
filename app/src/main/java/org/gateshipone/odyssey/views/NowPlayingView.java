@@ -59,6 +59,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.IntentCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
@@ -1417,7 +1418,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
         public void onReceive(Context context, Intent intent) {
             if (intent.getAction().equals(PlaybackServiceStatusHelper.MESSAGE_NEWTRACKINFORMATION)) {
                 // Extract nowplaying info
-                final NowPlayingInformation info = intent.getParcelableExtra(PlaybackServiceStatusHelper.INTENT_NOWPLAYINGNAME);
+                final NowPlayingInformation info = IntentCompat.getParcelableExtra(intent, PlaybackServiceStatusHelper.INTENT_NOWPLAYINGNAME, NowPlayingInformation.class);
 
                 Activity activity = (Activity) getContext();
                 if (activity != null) {

@@ -40,6 +40,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.os.BundleCompat;
 import androidx.core.view.MenuProvider;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
@@ -156,8 +157,8 @@ public class ArtistAlbumsFragment extends OdysseyRecyclerFragment<AlbumModel, Ge
 
         // read arguments
         Bundle args = requireArguments();
-        mArtist = args.getParcelable(ARG_ARTISTMODEL);
-        mBitmap = args.getParcelable(ARG_BITMAP);
+        mArtist = BundleCompat.getParcelable(args, ARG_ARTISTMODEL, ArtistModel.class);
+        mBitmap = BundleCompat.getParcelable(args, ARG_BITMAP, Bitmap.class);
 
         setupMenu();
 

@@ -26,6 +26,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 
 import androidx.annotation.NonNull;
+import androidx.core.os.ParcelCompat;
 
 import org.gateshipone.odyssey.models.TrackModel;
 
@@ -57,8 +58,8 @@ public final class NowPlayingInformation implements Parcelable {
             PlaybackService.REPEATSTATE repeat = PlaybackService.REPEATSTATE.values()[source.readInt()];
             PlaybackService.RANDOMSTATE random = PlaybackService.RANDOMSTATE.values()[source.readInt()];
             int playlistlength = source.readInt();
-            TrackModel currentTrack = source.readParcelable(TrackModel.class.getClassLoader());
-            return new NowPlayingInformation(playState, playingIndex, repeat, random, playlistlength, currentTrack);
+            TrackModel currentTrack = ParcelCompat.readParcelable(source, TrackModel.class.getClassLoader(), TrackModel.class);
+            return new NowPlayingInformation(playState, playingIndex, repeat, random, playlistlength, currentTrack != null ? currentTrack : new TrackModel());
         }
 
         @Override
