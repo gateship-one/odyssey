@@ -22,8 +22,6 @@
 
 package org.gateshipone.odyssey.utils;
 
-import android.os.AsyncTask;
-
 import androidx.core.util.Pair;
 
 import org.gateshipone.odyssey.models.GenericModel;
@@ -31,9 +29,11 @@ import org.gateshipone.odyssey.models.GenericModel;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
-public class FilterTask<T extends GenericModel> extends AsyncTask<String, Void, Pair<List<T>, String>> {
+public class FilterTask<T extends GenericModel> {
 
     public interface SuccessCallback<T> {
         void onSuccess(final Pair<List<T>, String> result);
@@ -57,6 +57,10 @@ public class FilterTask<T extends GenericModel> extends AsyncTask<String, Void, 
 
     private final ReentrantReadWriteLock.ReadLock mReadLock;
 
+    private final AtomicBoolean mCancelled = new AtomicBoolean(false);
+
+    private Future<?> mFuture;
+
     public FilterTask(final List<T> modelData, final ReentrantReadWriteLock.ReadLock readLock, final Filter<T> filter, final SuccessCallback<T> successCallback, final FailureCallback failureCallback) {
         mModelDataRef = new WeakReference<>(modelData);
         mFilter = filter;
@@ -65,43 +69,49 @@ public class FilterTask<T extends GenericModel> extends AsyncTask<String, Void, 
         mReadLock = readLock;
     }
 
-    @Override
-    protected Pair<List<T>, String> doInBackground(String... lists) {
-        List<T> resultList = new ArrayList<>();
-
-        String filterString = lists[0];
-        mReadLock.lock();
-        for (T elem : mModelDataRef.get()) {
-            // Check if task was cancelled from the outside.
-            if (isCancelled()) {
-                resultList.clear();
-                mReadLock.unlock();
-                return new Pair<>(resultList, filterString);
+    public void execute(final String filterString) {
+        mFuture = OdysseyExecutors.submitSerial(() -> {
+            if (mCancelled.get()) {
+                OdysseyExecutors.runOnMainThread(mFailureCallback::onFailure);
+                return;
             }
-            if (mFilter.matchesFilter(elem, filterString)) {
-                resultList.add(elem);
+
+            final List<T> resultList = new ArrayList<>();
+            final List<T> modelData = mModelDataRef.get();
+            if (modelData != null) {
+                mReadLock.lock();
+                try {
+                    for (T elem : modelData) {
+                        // Check if task was cancelled from the outside.
+                        if (mCancelled.get()) {
+                            resultList.clear();
+                            break;
+                        }
+                        if (mFilter.matchesFilter(elem, filterString)) {
+                            resultList.add(elem);
+                        }
+                    }
+                } finally {
+                    mReadLock.unlock();
+                }
+            }
+
+            final Pair<List<T>, String> result = new Pair<>(resultList, filterString);
+            OdysseyExecutors.runOnMainThread(() -> {
+                if (!mCancelled.get()) {
+                    mSuccessCallback.onSuccess(result);
+                } else {
+                    mFailureCallback.onFailure();
+                }
+            });
+        });
+    }
+
+    public void cancel() {
+        if (mCancelled.compareAndSet(false, true)) {
+            if (mFuture != null && mFuture.cancel(false)) {
+                OdysseyExecutors.runOnMainThread(mFailureCallback::onFailure);
             }
         }
-
-        mReadLock.unlock();
-        return new Pair<>(resultList, filterString);
-    }
-
-    public final AsyncTask<String, Void, Pair<List<T>, String>> execute(String filterString) {
-        return super.execute(filterString);
-    }
-
-    @Override
-    protected void onPostExecute(Pair<List<T>, String> result) {
-        if (!isCancelled()) {
-            mSuccessCallback.onSuccess(result);
-        } else {
-            mFailureCallback.onFailure();
-        }
-    }
-
-    @Override
-    protected void onCancelled() {
-        mFailureCallback.onFailure();
     }
 }

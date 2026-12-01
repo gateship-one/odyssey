@@ -23,7 +23,6 @@
 package org.gateshipone.odyssey.viewmodels;
 
 import android.app.Application;
-import android.os.AsyncTask;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
@@ -33,7 +32,6 @@ import org.gateshipone.odyssey.R;
 import org.gateshipone.odyssey.models.BookmarkModel;
 import org.gateshipone.odyssey.playbackservice.storage.OdysseyDatabaseManager;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,48 +49,19 @@ public class BookmarkViewModel extends GenericViewModel<BookmarkModel> {
     }
 
     @Override
-    void loadData() {
-        new BookmarkLoaderTask(this).execute();
-    }
+    List<BookmarkModel> loadDataInBackground() {
+        final Application application = getApplication();
 
-    private static class BookmarkLoaderTask extends AsyncTask<Void, Void, List<BookmarkModel>> {
+        final List<BookmarkModel> bookmarks = new ArrayList<>();
 
-        private final WeakReference<BookmarkViewModel> mViewModel;
-
-        BookmarkLoaderTask(final BookmarkViewModel viewModel) {
-            mViewModel = new WeakReference<>(viewModel);
+        if (mAddHeader) {
+            // add a dummy bookmark for the choose bookmark dialog
+            // this bookmark represents the action to create a new bookmark in the dialog
+            bookmarks.add(new BookmarkModel(-1, application.getString(R.string.create_new_bookmark), -1));
         }
+        bookmarks.addAll(OdysseyDatabaseManager.getInstance(application).getBookmarks());
 
-        @Override
-        protected List<BookmarkModel> doInBackground(Void... voids) {
-            final BookmarkViewModel model = mViewModel.get();
-
-            if (model != null) {
-                final Application application = model.getApplication();
-
-                final List<BookmarkModel> bookmarks = new ArrayList<>();
-
-                if (model.mAddHeader) {
-                    // add a dummy bookmark for the choose bookmark dialog
-                    // this bookmark represents the action to create a new bookmark in the dialog
-                    bookmarks.add(new BookmarkModel(-1, application.getString(R.string.create_new_bookmark), -1));
-                }
-                bookmarks.addAll(OdysseyDatabaseManager.getInstance(application).getBookmarks());
-
-                return bookmarks;
-            }
-
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(List<BookmarkModel> result) {
-            final BookmarkViewModel model = mViewModel.get();
-
-            if (model != null) {
-                model.setData(result);
-            }
-        }
+        return bookmarks;
     }
 
     public static class BookmarkViewModelFactory implements ViewModelProvider.Factory {

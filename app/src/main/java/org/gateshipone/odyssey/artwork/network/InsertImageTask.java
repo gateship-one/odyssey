@@ -25,15 +25,15 @@ package org.gateshipone.odyssey.artwork.network;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.os.AsyncTask;
 
 import org.gateshipone.odyssey.artwork.storage.ArtworkDatabaseManager;
 import org.gateshipone.odyssey.models.AlbumModel;
 import org.gateshipone.odyssey.models.ArtistModel;
+import org.gateshipone.odyssey.utils.OdysseyExecutors;
 
 import java.io.ByteArrayOutputStream;
 
-public class InsertImageTask extends AsyncTask<ImageResponse, Object, ArtworkRequestModel> {
+public class InsertImageTask {
 
     public interface ImageSavedCallback {
         void onImageSaved(ArtworkRequestModel artworkRequestModel);
@@ -63,10 +63,16 @@ public class InsertImageTask extends AsyncTask<ImageResponse, Object, ArtworkReq
         mImageSavedCallback = imageSavedCallback;
     }
 
-    @Override
-    protected ArtworkRequestModel doInBackground(ImageResponse... params) {
-        ImageResponse response = params[0];
+    public void execute(final ImageResponse response) {
+        OdysseyExecutors.submitSerial(() -> {
+            final ArtworkRequestModel model = processAndInsert(response);
+            if (mImageSavedCallback != null) {
+                OdysseyExecutors.runOnMainThread(() -> mImageSavedCallback.onImageSaved(model));
+            }
+        });
+    }
 
+    private ArtworkRequestModel processAndInsert(final ImageResponse response) {
         if (response.image == null) {
             insertImage(response.model, null);
             return response.model;
@@ -101,11 +107,6 @@ public class InsertImageTask extends AsyncTask<ImageResponse, Object, ArtworkReq
         }
 
         return response.model;
-    }
-
-    @Override
-    protected void onPostExecute(ArtworkRequestModel artworkRequestModel) {
-        mImageSavedCallback.onImageSaved(artworkRequestModel);
     }
 
     private void insertImage(final ArtworkRequestModel model, final byte[] image) {

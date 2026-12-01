@@ -25,19 +25,28 @@ package org.gateshipone.odyssey.viewmodels;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import org.gateshipone.odyssey.models.GenericModel;
+import org.gateshipone.odyssey.utils.OdysseyExecutors;
 
 import java.util.List;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicLong;
 
 public abstract class GenericViewModel<T extends GenericModel> extends AndroidViewModel {
 
     private final MutableLiveData<List<T>> mData;
 
-    abstract void loadData();
+    private Future<?> mLoadFuture;
+
+    private final AtomicLong mLoadGeneration = new AtomicLong();
+
+    @Nullable
+    abstract List<T> loadDataInBackground();
 
     GenericViewModel(@NonNull final Application application) {
         super(application);
@@ -50,14 +59,33 @@ public abstract class GenericViewModel<T extends GenericModel> extends AndroidVi
     }
 
     public void reloadData() {
-        loadData();
+        cancelPendingLoad();
+        final long generation = mLoadGeneration.incrementAndGet();
+        mLoadFuture = OdysseyExecutors.submitIo(() -> {
+            final List<T> result = loadDataInBackground();
+            if (mLoadGeneration.get() == generation && !Thread.currentThread().isInterrupted()) {
+                mData.postValue(result);
+            }
+        });
     }
 
     public void clearData() {
+        cancelPendingLoad();
+        mLoadGeneration.incrementAndGet();
         mData.setValue(null);
     }
 
-    protected void setData(final List<T> data) {
-        mData.setValue(data);
+    @Override
+    protected void onCleared() {
+        cancelPendingLoad();
+        mLoadGeneration.incrementAndGet();
+        super.onCleared();
+    }
+
+    private void cancelPendingLoad() {
+        if (mLoadFuture != null) {
+            mLoadFuture.cancel(true);
+            mLoadFuture = null;
+        }
     }
 }

@@ -24,7 +24,6 @@ package org.gateshipone.odyssey.viewmodels;
 
 import android.app.Application;
 import android.content.SharedPreferences;
-import android.os.AsyncTask;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
@@ -35,7 +34,6 @@ import org.gateshipone.odyssey.R;
 import org.gateshipone.odyssey.models.AlbumModel;
 import org.gateshipone.odyssey.utils.MusicLibraryHelper;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 
 public class AlbumViewModel extends GenericViewModel<AlbumModel> {
@@ -58,54 +56,25 @@ public class AlbumViewModel extends GenericViewModel<AlbumModel> {
     }
 
     @Override
-    void loadData() {
-        new AlbumLoaderTask(this).execute();
-    }
+    List<AlbumModel> loadDataInBackground() {
+        final Application application = getApplication();
 
-    private static class AlbumLoaderTask extends AsyncTask<Void, Void, List<AlbumModel>> {
-
-        private final WeakReference<AlbumViewModel> mViewModel;
-
-        AlbumLoaderTask(final AlbumViewModel viewModel) {
-            mViewModel = new WeakReference<>(viewModel);
-        }
-
-        @Override
-        protected List<AlbumModel> doInBackground(Void... voids) {
-            final AlbumViewModel model = mViewModel.get();
-
-            if (model != null) {
-                final Application application = model.getApplication();
-
-                if (model.mArtistID == -1) {
-                    if (model.mLoadRecent) {
-                        // load recent albums
-                        return MusicLibraryHelper.getRecentAlbums(application);
-                    } else {
-                        // load all albums
-                        return MusicLibraryHelper.getAllAlbums(application);
-                    }
-                } else {
-                    // load all albums from the given artist
-
-                    // Read order preference
-                    SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(application);
-                    String orderKey = sharedPref.getString(application.getString(R.string.pref_album_sort_order_key), application.getString(R.string.pref_artist_albums_sort_default));
-
-                    return MusicLibraryHelper.getAllAlbumsForArtist(model.mArtistID, orderKey, application);
-                }
+        if (mArtistID == -1) {
+            if (mLoadRecent) {
+                // load recent albums
+                return MusicLibraryHelper.getRecentAlbums(application);
+            } else {
+                // load all albums
+                return MusicLibraryHelper.getAllAlbums(application);
             }
+        } else {
+            // load all albums from the given artist
 
-            return null;
-        }
+            // Read order preference
+            final SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(application);
+            final String orderKey = sharedPref.getString(application.getString(R.string.pref_album_sort_order_key), application.getString(R.string.pref_artist_albums_sort_default));
 
-        @Override
-        protected void onPostExecute(List<AlbumModel> result) {
-            final AlbumViewModel model = mViewModel.get();
-
-            if (model != null) {
-                model.setData(result);
-            }
+            return MusicLibraryHelper.getAllAlbumsForArtist(mArtistID, orderKey, application);
         }
     }
 
