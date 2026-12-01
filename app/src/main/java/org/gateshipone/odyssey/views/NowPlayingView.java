@@ -62,7 +62,6 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.IntentCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.core.view.ViewCompat;
 import androidx.customview.widget.ViewDragHelper;
 import androidx.preference.PreferenceManager;
 
@@ -276,7 +275,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
         int y = (int) (topBound + slideOffset * mDragRange);
 
         if (mDragHelper.smoothSlideViewTo(mHeaderView, mHeaderView.getLeft(), y)) {
-            ViewCompat.postInvalidateOnAnimation(this);
+            postInvalidateOnAnimation();
             return true;
         }
         return false;
@@ -742,7 +741,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
         // Continues the movement of the View Drag Helper and sets the invalidation for this View
         // if the animation is not finished and needs continuation
         if (mDragHelper.continueSettling(true)) {
-            ViewCompat.postInvalidateOnAnimation(this);
+            postInvalidateOnAnimation();
         }
     }
 
@@ -1509,7 +1508,7 @@ public class NowPlayingView extends RelativeLayout implements SeekBar.OnSeekBarC
             // show hint only if the npv ist not already dragged up
             smoothSlideTo(0.75f);
 
-            Handler handler = new Handler();
+            Handler handler = new Handler(Looper.getMainLooper());
             handler.postDelayed(() -> {
                 if (mDragOffset > 0.0f) {
                     smoothSlideTo(1.0f);

@@ -146,7 +146,7 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_START_BULKDOWNLOAD.equals(intent.getAction())) {
             if (BuildConfig.DEBUG) {
-                Log.v(TAG, "Starting bulk download in service with thread id: " + Thread.currentThread().getId());
+                Log.v(TAG, "Starting bulk download in service with thread id: " + android.os.Process.myTid());
             }
 
             // reset counter

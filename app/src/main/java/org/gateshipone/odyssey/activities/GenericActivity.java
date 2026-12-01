@@ -22,7 +22,6 @@
 
 package org.gateshipone.odyssey.activities;
 
-import android.app.ProgressDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -36,10 +35,13 @@ import android.os.RemoteException;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.preference.PreferenceManager;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.gateshipone.odyssey.R;
 import org.gateshipone.odyssey.playbackservice.IOdysseyPlaybackService;
@@ -49,7 +51,7 @@ import org.gateshipone.odyssey.utils.ThemeUtils;
 
 public abstract class GenericActivity extends AppCompatActivity {
 
-    public ProgressDialog mProgressDialog;
+    public AlertDialog mProgressDialog;
 
     private PBSOperationFinishedReceiver mPBSOperationFinishedReceiver = null;
 
@@ -154,11 +156,10 @@ public abstract class GenericActivity extends AppCompatActivity {
 
         setupEdgeToEdge();
 
-        // setup progressdialog
-        mProgressDialog = new ProgressDialog(this);
-        mProgressDialog.setMessage(getString(R.string.playbackservice_working));
-        mProgressDialog.setProgressStyle(ProgressDialog.STYLE_SPINNER);
-        mProgressDialog.setIndeterminate(true);
+        // setup progress dialog
+        mProgressDialog = new MaterialAlertDialogBuilder(this)
+                .setView(R.layout.dialog_progress)
+                .create();
 
         mServiceConnection = new PlaybackServiceConnection(getApplicationContext());
 
