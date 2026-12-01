@@ -43,6 +43,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SearchView;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 
@@ -149,7 +151,7 @@ public class FilesFragment extends OdysseyFragment<FileModel> implements Adapter
         registerForContextMenu(mListView);
 
         // activate options menu in toolbar
-        setHasOptionsMenu(true);
+        setupMenu();
 
         // get the current directory
         Bundle args = getArguments();
@@ -339,75 +341,71 @@ public class FilesFragment extends OdysseyFragment<FileModel> implements Adapter
     }
 
     /**
-     * Initialize the options menu.
-     * Be sure to call {@link #setHasOptionsMenu} before.
-     *
-     * @param menu         The container for the custom options menu.
-     * @param menuInflater The inflater to instantiate the layout.
+     * Register the options menu provider for this fragment.
      */
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
-        // Inflate the menu; this adds items to the action bar if it is present.
-        menuInflater.inflate(R.menu.options_menu_files_fragment, menu);
+    private void setupMenu() {
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                // Inflate the menu; this adds items to the action bar if it is present.
+                menuInflater.inflate(R.menu.options_menu_files_fragment, menu);
 
-        // get tint color
-        int tintColor = ThemeUtils.getThemeColor(requireContext(), R.attr.app_color_on_surface);
+                // get tint color
+                int tintColor = ThemeUtils.getThemeColor(requireContext(), R.attr.app_color_on_surface);
 
-        Drawable drawable = menu.findItem(R.id.action_search).getIcon();
-        drawable = DrawableCompat.wrap(drawable);
-        DrawableCompat.setTint(drawable, tintColor);
-        menu.findItem(R.id.action_search).setIcon(drawable);
+                Drawable drawable = menu.findItem(R.id.action_search).getIcon();
+                if (drawable != null) {
+                    drawable = DrawableCompat.wrap(drawable);
+                    DrawableCompat.setTint(drawable, tintColor);
+                    menu.findItem(R.id.action_search).setIcon(drawable);
+                }
 
-        SearchView searchView = (SearchView) menu.findItem(R.id.action_search).getActionView();
+                SearchView searchView = (SearchView) menu.findItem(R.id.action_search).getActionView();
 
-        // Check if a search string is saved from before
-        if (mSearchString != null) {
-            // Expand the view
-            searchView.setIconified(false);
-            menu.findItem(R.id.action_search).expandActionView();
-            // Set the query string
-            searchView.setQuery(mSearchString, false);
-            // Notify the adapter
-            applyFilter(mSearchString);
-        }
+                if (searchView != null) {
+                    // Check if a search string is saved from before
+                    if (mSearchString != null) {
+                        // Expand the view
+                        searchView.setIconified(false);
+                        menu.findItem(R.id.action_search).expandActionView();
+                        // Set the query string
+                        searchView.setQuery(mSearchString, false);
+                        // Notify the adapter
+                        applyFilter(mSearchString);
+                    }
 
-        searchView.setOnQueryTextListener(new SearchTextObserver());
-
-        super.onCreateOptionsMenu(menu, menuInflater);
-    }
-
-    /**
-     * Hook called when an menu item in the options menu is selected.
-     *
-     * @param item The menu item that was selected.
-     * @return True if the hook was consumed here.
-     */
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        final int itemId = item.getItemId();
-
-        if (itemId == R.id.action_add_directory) {
-            enqueueCurrentFolderAndSubFolders();
-            return true;
-        } else if (itemId == R.id.action_switch_storage_volume) {
-            ChooseStorageVolumeDialog chooseDialog = new ChooseStorageVolumeDialog();
-            chooseDialog.show(requireActivity().getSupportFragmentManager(), "ChooseVolumeDialog");
-            return true;
-        } else if (itemId == R.id.action_set_default_directory) {
-            SharedPreferences.Editor sharedPrefEditor = PreferenceManager.getDefaultSharedPreferences(requireContext()).edit();
-            sharedPrefEditor.putString(getString(R.string.pref_file_browser_root_dir_key), mCurrentDirectory.getPath());
-            sharedPrefEditor.apply();
-            return true;
-        } else if (itemId == R.id.action_start_mediascanner) {
-            if (PermissionHelper.areNotificationsAllowed(requireActivity())) {
-                startMediaScanning();
-            } else {
-                ((OdysseyMainActivity) requireActivity()).requestPermissionShowNotifications();
+                    searchView.setOnQueryTextListener(new SearchTextObserver());
+                }
             }
-            return true;
-        }
 
-        return super.onOptionsItemSelected(item);
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                final int itemId = item.getItemId();
+
+                if (itemId == R.id.action_add_directory) {
+                    enqueueCurrentFolderAndSubFolders();
+                    return true;
+                } else if (itemId == R.id.action_switch_storage_volume) {
+                    ChooseStorageVolumeDialog chooseDialog = new ChooseStorageVolumeDialog();
+                    chooseDialog.show(requireActivity().getSupportFragmentManager(), "ChooseVolumeDialog");
+                    return true;
+                } else if (itemId == R.id.action_set_default_directory) {
+                    SharedPreferences.Editor sharedPrefEditor = PreferenceManager.getDefaultSharedPreferences(requireContext()).edit();
+                    sharedPrefEditor.putString(getString(R.string.pref_file_browser_root_dir_key), mCurrentDirectory.getPath());
+                    sharedPrefEditor.apply();
+                    return true;
+                } else if (itemId == R.id.action_start_mediascanner) {
+                    if (PermissionHelper.areNotificationsAllowed(requireActivity())) {
+                        startMediaScanning();
+                    } else {
+                        ((OdysseyMainActivity) requireActivity()).requestPermissionShowNotifications();
+                    }
+                    return true;
+                }
+
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     public boolean isRootDirectory() {
