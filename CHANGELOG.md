@@ -1,5 +1,12 @@
 # Changelog Odyssey
 
+## Version 1.5.0 Tag: release-43 (2026-12-01)
+
+* Migrate to android 17
+  * If you detect any issues please let us know via GitHub or by Email
+* Remove Last.fm as album image provider
+  * Change was necessary due to policy change
+
 ## Version 1.4.0 Tag: release-42 (2025-05-20)
 
 * Remove local artwork support.
