@@ -41,6 +41,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.android.volley.NetworkResponse;
@@ -405,7 +406,7 @@ public class BulkDownloadService extends Service implements InsertImageTask.Imag
         ArtworkManager.getInstance(getApplicationContext()).cancelAllRequests();
 
         mNotificationManager.cancel(NOTIFICATION_ID);
-        stopForeground(true);
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
         if (mWakelock != null && mWakelock.isHeld()) {
             mWakelock.release();
