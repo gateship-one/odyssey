@@ -129,7 +129,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Shared
         });
 
         // Read theme preference
-        SharedPreferences sharedPref = android.preference.PreferenceManager.getDefaultSharedPreferences(this.getContext());
+        SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(requireContext());
         boolean legacyTheme = sharedPref.getBoolean(getString(R.string.pref_legacy_theme_key), getResources().getBoolean(R.bool.pref_theme_legacy_default));
         String themePref = sharedPref.getString(getString(R.string.pref_theme_key), getString(R.string.pref_oleddark_key));
         if (legacyTheme && themePref.equals(getString(R.string.pref_oleddark_key))) {
