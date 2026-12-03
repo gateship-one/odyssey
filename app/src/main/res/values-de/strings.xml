@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?><!--
+<?xml version="1.0" encoding="utf-8"?>
+<!--
   ~ Copyright (C) 2023 Team Gateship-One
   ~ (Hendrik Borghorst & Frederik Luetkes)
   ~
@@ -18,9 +19,7 @@
   ~ You should have received a copy of the GNU General Public License
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   ~
-  -->
-
-<resources>
+  --><resources>
     <string name="context_menu_action_deleteplaylist">Playlist löschen</string>
     <string name="context_menu_action_enqueue">Zur Wiedergabeliste hinzufügen</string>
     <string name="context_menu_action_enqueueasnext">Nach aktuellem Song spielen</string>
@@ -236,11 +235,7 @@
     </plurals>
     <string name="dialog_battery_opt_action_open_settings">Öffne Einstellungen</string>
     <string name="dialog_battery_opt_title">Energiespareinstellungen aktiv</string>
-    <string name="dialog_battery_opt_message">
-        Energiespareinstellungen für Odyssey sind aktiv.
-        \n\nDiese Einstellung wird verhindern, dass Odyssey die Wiedergabe aus dem Hintergrund automatisch fortsetzen kann.
-        \n\nFalls Sie dieses Feature nutzen wollen, deaktivieren Sie bitte die Energiespareinstellungen für Odyssey.
-    </string>
+    <string name="dialog_battery_opt_message">Energiespareinstellungen für Odyssey sind aktiv. \n\nDiese Einstellung wird verhindern, dass Odyssey die Wiedergabe aus dem Hintergrund automatisch fortsetzen kann. \n\nFalls Sie dieses Feature nutzen wollen, deaktivieren Sie bitte die Energiespareinstellungen für Odyssey.</string>
     <string name="permission_request_audio_snackbar_explanation">Zugriff auf Audio Dateien erforderlich, um Musik anzuzeigen.</string>
     <string name="permission_request_notifications_snackbar_explanation">Benachrichtigungen erforderlich für den Mediascanner und den Bulkdownloader.</string>
     <string name="preference_legacy_theme_title">Altes Design</string>
@@ -248,9 +243,5 @@
     <string name="preference_theme_item_materialyou_auto">Systembasiert (automatisch dunkel/hell)</string>
     <string name="preference_theme_item_materialyou">Systembasiert (manuell dunkel/hell)</string>
     <string name="dialog_artwork_local_images_removed_title">Option für lokale Albenbilder entfernt</string>
-    <string name="dialog_artwork_local_images_removed_message">
-        Aufgrund von Regeländerungen mussten wir die Option für lokale Albenbilder entfernen.
-        \n\nDie Option wurde deaktiviert und Odyssey wird stattdessen Bilder aus der Mediendatenbank verwenden.
-        Wenn Sie einen weiteren Anbieter für Albenbilder eingestellt haben wird dieser ebenfalls verwendet.
-    </string>
+    <string name="dialog_artwork_local_images_removed_message">Aufgrund von Regeländerungen mussten wir die Option für lokale Albenbilder entfernen. \n\nDie Option wurde deaktiviert und Odyssey wird stattdessen Bilder aus der Mediendatenbank verwenden. Wenn Sie einen weiteren Anbieter für Albenbilder eingestellt haben wird dieser ebenfalls verwendet.</string>
 </resources>
